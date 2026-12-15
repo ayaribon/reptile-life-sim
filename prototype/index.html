@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>オオトカゲ暮らし</title>
+<meta name="claude:search" content="スマホ横画面で遊ぶ、サルバトールモニター(ミズオオトカゲ)の飼育・部屋づくりシミュレーションの試作。横から見た部屋に壁紙や床、家具、ケージを自由に置き、ケージの中ではライトやプールを配置して欲求ゲージを見ながらお世話する。トカゲは骨格アニメーションで歩き、泳ぎ、流木に登る。オスとメスを繁殖させて色違いの子を孵し、ショップで売買できる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ui:#1d1610e8;--ui2:#2c2219;--ink:#f6eedc;--mut:#c4b9a2;--acc:#ff8a2a;--sand:#e2c48a;--bad:#ef5a43;--line:#4a3a2b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#120d09;color:var(--ink);font:15px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:var(--ink);background:var(--ui2);border:0;border-radius:12px;min-height:44px;min-width:44px;padding:4px 12px;cursor:pointer;white-space:nowrap}
+button:hover{background:#3d2f22}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#1d140c;font-weight:700}
+button.pri{background:var(--acc);color:#1d140c;font-weight:700}
+button small{display:block;font-size:13px;color:var(--mut);line-height:1.1}
+button[aria-pressed=true] small,button.pri small{color:#3b2410}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));pointer-events:none}
+#hud>*{pointer-events:auto}
+.chip{background:var(--ui);border-radius:12px;padding:4px 12px;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700}
+.chip .coin{color:var(--sand)}
+#pw{font-weight:700}#pw.off{background:var(--bad);color:#fff}
+.sp{flex:1}
+.seg{display:flex;gap:2px;background:var(--ui);border-radius:12px;padding:2px}
+.seg button{background:transparent;padding:4px 10px}
+.seg button[aria-pressed=true]{background:var(--acc)}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow-x:auto;scrollbar-width:none}
+#bar button{background:var(--ui);flex:none}
+#bar button[aria-pressed=true]{background:var(--acc)}
+#drawer{position:fixed;left:0;right:0;bottom:58px;background:var(--ui);padding:8px max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}
+#drawer[hidden],#panel[hidden],#sheet[hidden],#modal[hidden]{display:none}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{min-height:36px;padding:2px 12px;background:transparent;border:1px solid var(--line)}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#1d140c}
+.cards{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.cards button{flex:none;width:132px;text-align:left;white-space:normal;padding:6px 8px;background:var(--ui2);display:flex;flex-direction:column;gap:2px;line-height:1.2}
+.cards button i{display:block;height:22px;border-radius:6px;margin-bottom:2px}
+.cards button em{font-style:normal;color:var(--sand);font-size:13px}
+.cards button[aria-pressed=true] em{color:#3b2410}
+#panel{position:fixed;right:max(8px,env(safe-area-inset-right));top:58px;bottom:66px;width:206px;background:var(--ui);border-radius:14px;padding:10px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:13px}
+#panel h2{margin:0;font-size:18px}
+.mood{color:var(--mut)}.mood b{color:var(--acc)}
+.bar{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:0 6px;align-items:center}
+.tr{height:8px;background:#0f0b08;border-radius:5px;overflow:hidden}
+.tr i{display:block;height:100%;background:var(--sand);border-radius:5px}
+.tr i.lo{background:var(--bad)}.tr i.nt{background:#9fc6e8}
+#sheet{position:fixed;inset:54px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));background:#1d1610f7;border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+#sheet header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+#sheet h2{margin:0;font-size:20px;flex:1}
+#sbody{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px;background:var(--ui2);border-radius:12px;padding:6px 10px;flex-wrap:wrap}
+.row .dot{width:30px;height:30px;border-radius:50%;border:4px dotted;flex:none}
+.row .nm{flex:1 1 180px}
+.row .nm b{font-size:16px}
+.row .nm span{display:block;color:var(--mut);font-size:13px}
+.row .btns{display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-block;background:#3b2c1e;border-radius:6px;padding:0 6px;font-size:13px;margin-left:4px;color:var(--sand)}
+p.mut{color:var(--mut);margin:0;font-size:14px}
+select,input{font:inherit;font-size:16px;min-height:44px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:#0f0b08;color:var(--ink)}
+.plan h3{margin:8px 0 2px;font-size:17px;color:var(--sand)}
+.plan p,.plan li{margin:0 0 4px;font-size:14px;max-width:72ch}
+.plan ul{margin:0;padding-left:1.2em}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--ui);padding:8px 14px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+#modal{position:fixed;inset:0;background:#120d09d9;display:flex;align-items:center;justify-content:center;padding:16px}
+#modal>div{background:var(--ui2);border-radius:18px;padding:18px;max-width:460px;display:flex;flex-direction:column;gap:10px}
+#modal h2{margin:0;font-size:24px}
+#modal p{margin:0;color:var(--mut)}
+#rot{position:fixed;left:8px;right:8px;bottom:70px;background:var(--acc);color:#1d140c;padding:8px 12px;border-radius:12px;font-weight:700;text-align:center;display:none}
+@media (orientation:portrait){#rot{display:block}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="ゲーム画面"></canvas>
+<div id="hud">
+ <button id="back" hidden>部屋へ</button>
+ <div class="chip"><span id="clock">1日目 9:00</span><span class="coin" id="coins">200</span></div>
+ <div class="sp"></div>
+ <button class="chip" id="pw">電気代</button>
+ <div class="seg" role="group" aria-label="時間の進み方"><button id="s1" aria-pressed="true">リアル時間</button><button id="s4" aria-pressed="false">テスト早送り</button></div>
+</div>
+<div id="bar"></div>
+<div id="drawer" hidden><div class="tabs" id="tabs"></div><div class="cards" id="cards"></div></div>
+<aside id="panel" hidden></aside>
+<section id="sheet" hidden><header><h2 id="stitle"></h2><button id="sclose">閉じる</button></header><div id="sbody"></div></section>
+<div id="toast"></div>
+<div id="rot">スマホを横にすると遊びやすいです</div>
+<div id="modal" hidden><div>
+ <h2>オオトカゲ暮らし</h2>
+ <p>あなたは飼い主。部屋を好きに模様替えして、サルバトールモニターの幼体を迎えよう。育てて、増やして、色違いの子を見つけよう。</p>
+ <label for="nm">最初の子の名前</label>
+ <input id="nm" maxlength="10" value="ガル">
+ <button class="pri" id="go">お迎えする</button>
+ <p style="font-size:13px">時間は現実と同じに進みます。電気代が払えず停電が1日続くと、生き物は全滅します。温度や湿度はゲーム用の目安で、実際の飼育情報ではありません。</p>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const cv=$('cv');let c=cv.getContext('2d');
+const H=450,CW=100,RC=16,RW=RC*CW,RF=362;
+let W=800,S=null,view='room',cur=null,camX=0,speed=1,sel=null,tab=0,drawer=false,panel=true,anim=0,mist=[],hand=null,toastT=0,uiT=0,hover=null,lay={top:56,bot:62,dr:0};
+
+/* ---------- data ---------- */
+const SPEC={
+ salvator:{n:'サルバトールモニター',tMin:30,tMax:38,night:24,hMin:60,hMax:85,uvb:1,swim:1,climb:1,adult:1.6,baby:.8,cap:99,grow:1,cm:40,pm:1},
+ hognose:{n:'セイブシシバナヘビ',tMin:26,tMax:32,night:22,hMin:30,hMax:60,uvb:0,swim:0,climb:0,adult:1.1,baby:.8,cap:1.25,grow:.35,cm:48,pm:.8,snake:1}};
+const spOf=L=>SPEC[(L&&L.sp)||'salvator'];
+const FOOD={
+ cricket:{n:'コオロギ',cost:5,cnt:3,hun:14,move:1,d:'よく動いて狩りの本能を刺激'},
+ dubia:{n:'デュビア',cost:6,cnt:3,hun:16,move:.5,d:'栄養たっぷりのゴキブリ'},
+ worm:{n:'ミルワーム',cost:3,cnt:4,hun:7,move:.15,d:'安いけど脂っこい'},
+ fish:{n:'小魚',cost:10,cnt:2,hun:22,move:1,pool:true,d:'プールに放すと泳ぐ'},
+ egg:{n:'うずらの卵',cost:6,cnt:1,hun:20,move:0,d:'まるごと丸のみ'},
+ pinky:{n:'マウス(ピンク)',cost:6,cnt:1,hun:15,move:0,ms:.45,min:0,d:'生まれたての小さなマウス。ベビー向け'},
+ fuzzy:{n:'マウス(ファジー)',cost:8,cnt:1,hun:25,move:0,ms:.65,min:.9,d:'毛が生えはじめ。幼体向け'},
+ hopper:{n:'マウス(ホッパー)',cost:11,cnt:1,hun:38,move:0,ms:.85,min:1.2,big:1,d:'若いマウス。育ち盛り向け'},
+ mouse:{n:'マウス(アダルト)',cost:15,cnt:1,hun:55,move:0,ms:1.1,min:1.6,big:1,d:'大人のマウス。おとな向けのごちそう'},
+ chick:{n:'ひよこ(冷凍)',cost:10,cnt:1,hun:32,move:0,ms:.7,bird:1,min:1.2,d:'鳥系のエサ。食いつきが良い子も'},
+ quail:{n:'うずら(冷凍)',cost:16,cnt:1,hun:50,move:0,ms:.95,bird:1,min:1.6,d:'大きめの鳥。おとな向け'},
+ rabbit:{n:'うさぎ(冷凍)',cost:40,cnt:1,hun:100,move:0,ms:1.8,min:2.2,d:'大型個体向けの特大ごちそう'},
+ pellet:{n:'人工フード',cost:4,cnt:1,hun:18,move:0,d:'安くて楽。好き嫌いが出やすい'}
+};
+const NAMES=['ガル','モニ','ドロ','ルビ','タロ','ミズ','コハク','ソラ','ヌマ','カイ','トト','ジン','ナギ','ハク','ゴマ','クロ','ベニ','アオ'];
+const COL={'ノーマル':['#3a3d2c','#d8c46a','#c9b98a','#e8c25a'],'ダーク':['#26271e','#9a8c4e','#8f8566','#e8c25a'],'ブラック':['#151515','#45443f','#2c2c2a','#c9a64a'],'アルビノ':['#e6dcc4','#f2c77a','#f6efe0','#d0454c'],'ラベンダー':['#b9a9c9','#efe0bf','#e2d8ea','#d0454c']};
+const BASE={'ノーマル':60,'ダーク':120,'ブラック':260,'アルビノ':300,'ラベンダー':600};
+const morph=g=>g.a===2?(g.b?'ラベンダー':'アルビノ'):g.b===2?'ブラック':g.b===1?'ダーク':'ノーマル';
+const CAGE=[{n:'小',slots:6,cols:2,cost:0,max:1.25},{n:'中',slots:8,cols:3,cost:120,max:1.75},{n:'大',slots:10,cols:4,cost:260,max:9}];
+const IT={
+ lamp:{n:'バスキングライト',L:'top',cost:40,d:'昼だけ真下が熱い'},
+ uvb:{n:'紫外線ライト',L:'top',cost:50,d:'健康に必須'},
+ danto:{n:'暖突',L:'top',cost:45,d:'暖かい空気で全体を温める'},
+ mister:{n:'ミストシステム',L:'top',cost:40,d:'自動で霧を出し湿度アップ'},
+ mat:{n:'パネルヒーター',L:'under',cost:30,d:'床下から昼夜ぽかぽか'},
+ hide:{n:'シェルター',L:'floor',cost:25,d:'幼体まで入れる'},
+ bighide:{n:'大きなシェルター',L:'floor',cost:55,d:'おとなも体ごと入れる'},
+ pool:{n:'プール',L:'floor',cost:35,d:'飲む・泳ぐ・湿度'},
+ wood:{n:'流木',L:'floor',cost:30,d:'登って遊ぶ'},
+ plant:{n:'観葉植物',L:'floor',cost:20,d:'湿度を保つ'}
+};
+const FURN={
+ cage:{n:'ケージ',L:'floor',w:2,cost:150,d:'新しい子のおうち'},
+ rack:{n:'ラック',L:'floor',w:2,cost:100,d:'衣装ケース6つ分。ベビーや小さな子を飼える'},
+ incub:{n:'孵卵器',L:'floor',w:1,cost:90,d:'卵を孵すのに必要'},
+ sofa:{n:'ソファ',L:'floor',w:2,cost:80,d:'くつろぎの場所'},
+ shelf:{n:'本棚',L:'floor',w:1,cost:50,d:'飼育書がずらり'},
+ fplant:{n:'大きな鉢植え',L:'floor',w:1,cost:30,d:'部屋に緑を'},
+ flamp:{n:'フロアランプ',L:'floor',w:1,cost:35,d:'夜も明るい'},
+ desk:{n:'デスク',L:'floor',w:2,cost:70,d:'飼育日誌をつける'},
+ rug:{n:'ラグ',L:'rug',w:2,cost:30,d:'床に敷く'},
+ window:{n:'窓',L:'wall',w:2,cost:60,d:'外の空が見える'},
+ art:{n:'トカゲの絵',L:'wall',w:1,cost:30,d:'壁に飾る'},
+ clock:{n:'壁かけ時計',L:'wall',w:1,cost:20,d:'今の時刻を指す'},
+ aircon:{n:'エアコン',L:'wall',w:2,cost:120,d:'部屋を一年中25℃に'},
+ garland:{n:'ガーランド',L:'wall',w:2,cost:25,d:'旗の飾り'}
+};
+const WALLS=[['ミント','#cfe3d4','#bcd6c3',''],['ストライプ','#efe2c6','#e2cfa6','stripe'],['ドット','#f3d9cf','#e6b9a7','dot'],['レンガ','#b8704f','#94573b','brick'],['夜空','#2d3550','#4a5680','star'],['板張り','#a9805a','#94704c','plank']];
+const FLOORS=[['フローリング','#b98a5a','#a77848','plank'],['タイル','#e8e2d6','#cbc2b1','tile'],['カーペット','#6f8fa8','#62819a',''],['たたみ','#cfc683','#b5ad66','tatami'],['黒い石','#3b3a3a','#2b2a2a','tile']];
+const BGS=[['岩壁','#a8916a','#7a6446','#96805c'],['コルク','#7a5434','#4f3420','#8a6240'],['ジャングル','#55734a','#2f4426','#6b8c55'],['夜の水辺','#33506a','#1f3244','#406282']];
+const SUBS=[['土','#6b4a2c','#4a321e','#8a6640'],['砂','#d9bb85','#b89a66','#efd7a8'],['苔','#5d7a3a','#3f5626','#86a656']];
+const ROCKS=[[.15,-90,90,60],[.42,-140,120,80],[.7,-85,110,70],[.95,-170,70,90],[.3,-40,140,50],[.8,-35,150,45]];
+
+function mkPref(sp){const p={};if(sp==='hognose'){for(const k in FOOD)p[k]=0;p.mouse=+rnd(.65,1).toFixed(2);p.bird=+rnd(.15,.6).toFixed(2);return p}for(const k in FOOD)if(!FOOD[k].ms||k==='mouse')p[k]=+(k==='pellet'?rnd(.15,.8):rnd(.35,1)).toFixed(2);p[pick(Object.keys(FOOD))]=1;return p}
+function newLiz(o){o=o||{};return Object.assign({id:S.nid++,sp:'salvator',pref:mkPref(o.sp),appetite:+rnd(.75,1.15).toFixed(2),name:pick(NAMES),sex:Math.random()<.5?'オス':'メス',g:{a:0,b:0},size:1,aff:5,health:100,n:{hunger:75,thirst:80,safe:70,fun:70},bt:29,shed:rnd(0,60),phase:0,humOk:0,warn:{},pet:0,born:S.t,h:{x:200,dir:1,act:'idle',tx:200,think:0,moving:false}},o)}
+function newCage(col){const n=CAGE[0].slots;return{id:S.nid++,ready:S.t+1440,col,lv:0,bg:0,sub:0,top:Array(n).fill(null),floor:Array(n).fill(null),under:Array(n).fill(null),pool:{},hum:55,food:[],poops:[],poopAt:[],liz:null}}
+function fresh(name){
+ const t0=nowMin();S={v:2,t:t0,t0,off:0,power:{off:false,at:0,bill:0},coins:200,nid:1,wall:0,fl:0,furn:[{k:'shelf',col:0},{k:'window',col:5},{k:'clock',col:1},{k:'sofa',col:9},{k:'rug',col:9},{k:'fplant',col:11},{k:'art',col:9}],cages:[],liz:[],eggs:[],mating:null,market:[],log:[],day:1};
+ const cg=newCage(2);cg.top[1]='lamp';cg.floor[1]='hide';cg.floor[3]='pool';cg.pool[3]={w:100,dirt:0};S.cages.push(cg);
+ const L=newLiz({name:name||'ガル'});L.h.x=300;S.liz.push(L);cg.liz=L.id;
+ S.market=Array.from({length:4},offer);
+ log(`${L.name}がやってきた。ケージをタップして様子を見よう`,1);
+}
+function reqs(cg,size,sp){const need=CAGE.findIndex(c=>c.max>=size);const base=[['ケージの立ち上げ(温度と湿度を1日安定させる)',!(cg.ready>S.t)],[`ケージの大きさ(${CAGE[need].n}以上)`,cg.lv>=need]];if(sp==='hognose')return base.concat([['熱源(バスキングライトかパネルヒーター)',cg.top.includes('lamp')||cg.under.includes('mat')],['シェルター',fitsHide(cg,size)],['水入れ(プール)',cg.floor.includes('pool')]]);return base.concat([['バスキングライト',cg.top.includes('lamp')],['紫外線ライト',cg.top.includes('uvb')],[size>1.5?'大きなシェルター(体が入る大きさ)':'シェルター',fitsHide(cg,size)],['プール',cg.floor.includes('pool')]])}
+const fitsHide=(cg,size)=>cg.floor.includes('bighide')||size<=1.5&&cg.floor.includes('hide');
+const hideFits=(it,size)=>it==='bighide'||it==='hide'&&size<=1.5;
+const okCage=(cg,size,sp)=>cg.liz==null&&reqs(cg,size,sp).every(r=>r[1]);
+function bestCage(size,sp){const e=S.cages.filter(g=>g.liz==null);if(!e.length)return null;return e.map(g=>[g,reqs(g,size,sp).filter(r=>!r[1]).length]).sort((a,b)=>a[1]-b[1])[0][0]}
+const lackText=(size,sp)=>{const g=bestCage(size,sp);if(!g)return'空きケージがありません。部屋にケージを置いて準備しよう';return'受け入れ準備がまだ:'+reqs(g,size,sp).filter(r=>!r[1]).map(r=>r[0].replace(/\(.*\)/,'')).join('、')};
+const racks=()=>S.furn.filter(f=>f.k==='rack').length;
+const boxCap=()=>2+racks()*6;
+const boxUsed=()=>S.liz.filter(L=>!cageOf(L)).length+(S.geckos||0);
+function geckoDay(){const d=Math.floor(S.t/1440);if(S.gday===d)return;S.gday=d;S.gReq=Math.random()<.25;S.gp=S.gReq?Math.round(rnd(60,90)):Math.round(rnd(15,35));if(S.gReq)log(`ヤモリしか食べないヘビの飼い主から、ニホンヤモリの買取依頼が来た(1匹${S.gp}コイン)`,1)}
+function trip(){const d=Math.floor(S.t/1440);if(S.trip===d)return;S.trip=d;if(Math.random()>.4)return;const n=Math.random()<.3?2:1;const room=boxCap()-boxUsed();if(!racks()){log(`ペットショップへ行く途中でニホンヤモリを${n}匹つかまえた。でも入れるラックがないので逃がした`,2);toast('ニホンヤモリをつかまえた!');return}const k=Math.max(0,Math.min(n,room));S.geckos=(S.geckos||0)+k;log(k?`ペットショップへ行く途中でニホンヤモリを${k}匹つかまえた!ラックのケースに入れた`:'ニホンヤモリをつかまえたが、ケースがいっぱいで逃がした',k?1:2);toast('ニホンヤモリをつかまえた!')}
+const lizById=id=>S.liz.find(l=>l.id===id);
+const cageOf=L=>S.cages.find(g=>g.liz===L.id);
+const cw=cg=>CAGE[cg.lv].slots*90;
+const isDay=()=>{const h=(S.t/60)%24;return h>=7&&h<19};
+const nowMin=()=>{const d=new Date();return(d.getTime()-d.getTimezoneOffset()*60000)/60000};
+const on=()=>!S.power||!S.power.off;
+const clk=t=>`${Math.floor(t/1440)-Math.floor(S.t0/1440)+1}日目 ${Math.floor(t/60)%24}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+function log(msg,lv){S.log.unshift({t:S.t,msg,lv:lv||0});S.log.length=Math.min(S.log.length,40)}
+function toast(m){const e=$('toast');e.textContent=m;e.style.opacity=1;toastT=2.2}
+const stage=L=>{const a=spOf(L).adult;return L.size<(a===1.6?1:.95)?'ベビー':L.size<a?'幼体':'おとな'};
+const cmOf=L=>Math.round(spOf(L).cm*L.size);
+const price=L=>Math.round(spOf(L).pm*BASE[morph(L.g)]*(L.g.a===1?1.4:1)*(.6+L.size*.5)*(L.health/100)*(1+L.aff/200));
+function offer(){if(Math.random()<.3){const size=Math.random()<.4?1.15:.85,o={sp:'hognose',g:{a:0,b:0},size,sex:Math.random()<.5?'オス':'メス'};o.price=Math.round(price(Object.assign({health:100,aff:0},o))*1.3);return o}const r=Math.random(),g=r<.45?{a:0,b:0}:r<.65?{a:1,b:0}:r<.8?{a:0,b:1}:r<.9?{a:2,b:0}:r<.97?{a:0,b:2}:{a:2,b:1};const size=Math.random()<.4?1.65:1;return{g,size,sex:Math.random()<.5?'オス':'メス',price:Math.round(price({g,size,health:100,aff:0})*1.3)}}
+
+/* ---------- simulation ---------- */
+function tempAt(cg,x){
+ const d=isDay()&&on();let T=roomT()+(isDay()?2:0)+1;
+ cg.top.forEach((it,i)=>{if(it==='danto'&&on())T+=5;if(it==='lamp'&&d){const dx=(x-(i+.5)*90)/90;T+=17*Math.exp(-dx*dx/1.4)}});
+ cg.under.forEach((it,i)=>{if(it==='mat'&&on()){const dx=(x-(i+.5)*90)/90;T+=5*Math.exp(-dx*dx/.8)}});
+ cg.floor.forEach((it,i)=>{if(it==='pool'&&Math.abs(x-(i+.5)*90)<45)T-=3});
+ if(cg.thermo&&on()&&T>40)T=40+(T-40)*.15;
+ return T;
+}
+function humEq(cg){const m=new Date().getMonth();let e=(m>=10||m<=1)?38:m>=5&&m<=8?55:45;if(S.furn.some(f=>f.k==='aircon')&&on())e-=5;if(on()&&cg.top.includes('mister'))e+=18;cg.floor.forEach((it,i)=>{if(it==='plant')e+=7;if(it==='pool'&&cg.pool[i].w>10)e+=10});if(cg.top.includes('lamp')&&isDay())e-=6;if(cg.sub===2)e+=5;return e}
+const roomT=()=>{const base=[18,18,20,23,25,28,30,31,28,24,21,19][new Date().getMonth()];if(!on())return base-2;return S.furn.some(f=>f.k==='aircon')?25:base};
+const season=()=>[.6,.6,.75,.9,1,1,1.05,1.05,1,.9,.75,.65][new Date().getMonth()];
+function prefOf(L,k){if(!L.pref)L.pref=mkPref();if(FOOD[k]&&FOOD[k].bird){if(L.pref.bird==null)L.pref.bird=+rnd(.3,1).toFixed(2);k='bird'}else if(FOOD[k]&&FOOD[k].ms)k='mouse';return L.pref[k]??.6}
+const appetite=(L,k)=>prefOf(L,k)*season()*(L.appetite||1)*(L.shed>=75?.6:1)*(L.bt<tLo(L)-2?.6:1)*((L.sick||0)>=60?.15:(L.sick||0)>=30?.5:1);
+const tLo=L=>isDay()?spOf(L).tMin:spOf(L).night;
+const pools=cg=>cg.floor.map((v,i)=>v==='pool'?i:-1).filter(i=>i>=0);
+function scores(cg,L){
+ const lo=tLo(L),bt=L.bt,dT=bt<lo?lo-bt:bt>spOf(L).tMax?bt-spOf(L).tMax:0;
+ const dH=cg.hum<spOf(L).hMin?spOf(L).hMin-cg.hum:cg.hum>spOf(L).hMax?cg.hum-spOf(L).hMax:0;
+ let dirt=0;for(const i in cg.pool)dirt=Math.max(dirt,cg.pool[i].dirt);
+ return{hunger:L.n.hunger,thirst:L.n.thirst,temp:cl(100-dT*12),safe:L.n.safe,fun:L.n.fun,clean:cl(100-cg.poops.length*18-dirt*.5),hum:cl(100-dH*3),room:cl(100-Math.max(0,L.size-CAGE[cg.lv].max)*250)};
+}
+const mood=(sc,L)=>{const v=Object.values(sc);return v.reduce((a,b)=>a+b,0)/v.length*.8+L.health*.2};
+
+function step(dm){
+ const pd=Math.floor(S.t/1440),ph=Math.floor(S.t/60);S.t+=dm;
+ if(!S.power)S.power={off:false,at:0,bill:0};
+ if(Math.floor(S.t/60)>ph&&on())S.power.bill+=watts();
+ if(Math.floor(S.t/1440)>pd&&on()){const b=Math.ceil(S.power.bill);if(S.coins>=b){S.coins-=b;S.power.bill=0;log(`電気代 ${b}コインを払った`)}else{S.power.off=true;S.power.at=S.t;log(`電気代 ${b}コインが払えず停電した!1日以内に払わないと全滅する`,2)}}
+ if(!on()){for(const e of S.eggs)e.hatch+=dm;if(S.t-S.power.at>=1440&&S.liz.length){S.liz=[];S.eggs=[];for(const g of S.cages){g.liz=null;g.food=[]}RIG.clear();log('停電が1日続き、生き物が全滅してしまった…',2);wiped=true}}
+ for(const cg of S.cages){if(cg.liz!=null)stepCage(cg,lizById(cg.liz),dm,Math.floor(S.t/60)>ph);else idleCage(cg,dm)}
+ for(const L of S.liz.filter(l=>l.dead)){const cg=cageOf(L);if(cg){cg.liz=null;cg.food=[]}RIG.delete(L.id);log(`${L.name}が死んでしまった。体調不良が続き、エサも水も受け付けなくなっていた`,2);toast(`${L.name}が死んでしまった`)}
+ S.liz=S.liz.filter(l=>!l.dead);
+ if(Math.floor(S.t/1440)>pd){S.market=Array.from({length:4},offer);log(`${Math.floor(S.t/1440)+1}日目の朝。ショップに新しい子が入荷した`)}
+ if(S.mating&&S.t>=S.mating.at){const m=lizById(S.mating.m),f=lizById(S.mating.f);S.mating=null;
+  if(m&&f){const n=Math.floor(rnd(3,7));if(S.furn.some(x=>x.k==='incub')){for(let i=0;i<n;i++)S.eggs.push({id:S.nid++,sp:m.sp||'salvator',g:child(m.g,f.g),hatch:S.t+1.2*1440});log(`${f.name}が卵を${n}個産んだ。孵卵器で温めよう`,1)}else log(`${f.name}が卵を産んだが、孵卵器がなくて育たなかった`,2)}}
+ S.eggs=S.eggs.filter(e=>{if(S.t<e.hatch)return true;const L=newLiz({sp:e.sp||'salvator',g:e.g,size:.8,n:{hunger:60,thirst:70,safe:60,fun:70}});S.liz.push(L);log(`卵が孵った!${morph(e.g)}の${L.sex}。名前は${L.name}`,1);return false});
+}
+
+let wiped=false;
+function watts(){let w=0;const d=isDay();for(const g of S.cages){w+=.3;for(const it of g.top){if(it==='lamp'&&d)w+=1.2;if(it==='uvb'&&d)w+=.5}for(const it of g.top){if(it==='danto')w+=.8;if(it==='mister')w+=.3}if(g.thermo)w+=.1;for(const it of g.under)if(it==='mat')w+=.6}if(S.furn.some(f=>f.k==='aircon'))w+=1.5;for(const f of S.furn){if(f.k==='incub')w+=1;if(f.k==='flamp'&&!d)w+=.3}return w}
+function advance(){const target=nowMin()+S.off;let gap=Math.min(target-S.t,14*1440);if(gap<=0)return;const ch=gap>60?5:1;while(gap>0){const d=Math.min(gap,ch);step(d);gap-=d}S.t=target;if(wiped){wiped=false;$('modal').hidden=false;$('modal').querySelector('h2').textContent='全滅してしまった';$('modal').querySelector('p').textContent='停電が1日続き、ケージの生き物がいなくなった。最初からやり直そう。'}}
+function live(cg,L,dt){const Wd=cw(cg);for(const f of cg.food)if(f.tong){f.tt+=dt;if(f.tt>12){f.tong=false;log(`${L.name}が食べないので、ピンセットのエサを床に置いた`)}}for(const f of cg.food){const F=FOOD[f.k]||FOOD.cricket;if(!F.move)continue;const lo=f.p!=null?(f.p+.5)*90-32:20,hi=f.p!=null?(f.p+.5)*90+32:Wd-20;f.x+=f.vx*dt*12*F.move;if(f.x<lo||f.x>hi){f.vx*=-1;f.x=cl(f.x,lo,hi)}if(Math.random()<dt*.5)f.vx=rnd(-2.7,2.7)}ai(cg,L,dt,L.day??isDay())}
+function child(m,f){const al=k=>Math.random()<k/2?1:0;return{a:al(m.a)+al(f.a),b:al(m.b)+al(f.b)}}
+function idleCage(cg,dm){cg.hum=cl(cg.hum+(humEq(cg)-cg.hum)*Math.min(1,dm/300),10,98);for(const i of pools(cg))cg.pool[i].w=cl(cg.pool[i].w-1.2/60*dm)}
+function stepCage(cg,L,dm,hr){
+ const h=L.h,day=isDay(),Wd=cw(cg);
+ L.n.hunger=cl(L.n.hunger-(day?4.5:2)/60*dm);
+ L.n.thirst=cl(L.n.thirst-(L.bt>36?5:3)/60*dm);
+ const here=cg.floor[Math.floor(h.x/90)];
+ L.inHide=!h.moving&&h.act==='rest'&&hideFits(here,L.size);
+ L.inPool=!h.moving&&here==='pool'&&(h.act==='soak'||h.act==='drink');
+ if(L.inHide||L.inPool)L.n.safe=cl(L.n.safe+22/60*dm);else L.n.safe=cl(L.n.safe-(day?2:5)/60*dm);
+ if(!fitsHide(cg,L.size))L.n.safe=Math.min(L.n.safe,55);
+ if((h.act==='soak'&&L.inPool)||(h.act==='climb'&&!h.moving))L.n.fun=cl(L.n.fun+20/60*dm);else L.n.fun=cl(L.n.fun-(day?3:1)/60*dm);
+ L.bt+=(tempAt(cg,h.x)-L.bt)*Math.min(1,dm/25);
+ idleCage(cg,dm);
+ for(const i of pools(cg))if(L.inPool)cg.pool[i].dirt=cl(cg.pool[i].dirt+3/60*dm);
+ for(const f of cg.food)f.age+=dm;
+ const nb=cg.food.length;cg.food=cg.food.filter(f=>f.age<600);if(cg.food.length<nb)log('食べ残しが床材にまぎれてしまった',2);
+ cg.poopAt=cg.poopAt.filter(p=>{if(S.t<p)return true;const i=Math.floor(h.x/90);if(cg.floor[i]==='pool'){cg.pool[i].dirt=cl(cg.pool[i].dirt+45);log(`${L.name}がプールでフンをした`,2)}else cg.poops.push({x:cl(h.x-L.h.dir*40*L.size,20,Wd-20)});return false});
+ if(L.lastShed==null)L.lastShed=S.t;
+ const was=L.shed;L.shed+=((L.sick||0)>=30?0:L.bt<tLo(L)-2?.8:2)/60*dm;
+ if(L.stuck){if(L.inPool||cg.hum>=70)L.stuckFix=(L.stuckFix||0)+dm;if(L.stuckFix>=120){L.stuck=0;L.stuckFix=0;log(`${L.name}の残っていた皮がふやけて取れた`,1)}}
+ const noShed=S.t-L.lastShed>4320;
+ if(L.shed>=75){L.phase+=dm;if(cg.hum>=spOf(L).hMin||L.inPool)L.humOk+=dm}
+ if(was<75&&L.shed>=75)log(`${L.name}の体が白っぽい。脱皮が近い`);
+ if(L.shed>=100){if(L.humOk/Math.max(1,L.phase)>=.5){log(`${L.name}がきれいに脱皮した。20コイン`,1);S.coins+=20;L.health=cl(L.health+5)}else{log(`${L.name}が脱皮不全に。指先と尾に皮が残っている。プールや高い湿度でふやかそう`,2);L.health=cl(L.health-15);L.stuck=1;L.stuckFix=0}L.shed=0;L.lastShed=S.t;L.phase=0;L.humOk=0}
+ const sc=scores(cg,L),m=mood(sc,L);let dh=0;
+ if(L.n.hunger<=0||L.n.thirst<=0)dh-=5;if(sc.temp<40)dh-=3;if(day&&spOf(L).uvb&&!cg.top.includes('uvb'))dh-=1.2;if(sc.room<50)dh-=1;if(!dh&&m>60)dh=1;
+ const bad=(sc.temp<50?1:0)+(sc.hum<50?1:0)+(L.stuck?.5:0)+(noShed?.4:0);L.sick=cl((L.sick||0)+(bad?bad*6:-4)/60*dm);if(L.sick>=60)dh-=3;else if(L.sick>=30&&dh>0)dh=0;
+ L.health=cl(L.health+dh/60*dm);if(L.health<=0)L.dead=true;
+ if(L.n.hunger>50&&m>55)L.size=Math.min(spOf(L).cap,L.size+.25*spOf(L).grow/1440*dm*(L.health/100));
+ if(hr){S.coins+=Math.round(m/25);hourly(cg,L,sc)}
+ L.day=day;
+}
+function warn(L,k,msg){const h=Math.floor(S.t/60);if((L.warn[k]??-99)+6>h)return;L.warn[k]=h;log(`${L.name}:${msg}`,2)}
+function hourly(cg,L,sc){
+ if(sc.hunger<25)warn(L,'h','おなかが空いている');
+ if(sc.thirst<25)warn(L,'t',pools(cg).length?'のどが渇いている。プールの水は?':'のどが渇いている。プールを置こう');
+ if(L.bt<tLo(L)-2)warn(L,'c','体が冷えている。熱い場所が足りない');
+ if(L.bt>spOf(L).tMax+1)warn(L,'w','暑すぎる。涼しい場所が必要');
+ if(isDay()&&spOf(L).uvb&&!cg.top.includes('uvb'))warn(L,'u','紫外線ライトがないと骨が弱る');
+ if(sc.hum<60)warn(L,'m','空気が乾いている');
+ if(sc.room<70)warn(L,'r','ケージが窮屈そう。広げよう');
+ if(sc.fun<30)warn(L,'f','退屈している');
+ if(L.stuck)warn(L,'x','脱皮の皮が残ったまま。放っておくと体調をくずす');
+ if(S.t-(L.lastShed??S.t)>4320)warn(L,'n','もう3日以上脱皮していない。危険信号かも');
+ if((L.sick||0)>=60)warn(L,'k','ぐったりして、エサも水も受け付けない。このままだと危ない');else if((L.sick||0)>=30)warn(L,'q','元気がなく食が細い。温度と湿度を見直そう');
+ if(!fitsHide(cg,L.size))warn(L,'s',cg.floor.includes('hide')?'シェルターが小さくて入れない。大きなシェルターを':'隠れる場所がなくて落ち着かない');
+}
+function bestX(cg,L){const sp=spOf(L),mid=(sp.tMin+sp.tMax)/2,Wd=cw(cg);let b=60,bv=1e9;for(let x=40;x<Wd-30;x+=20){const v=Math.abs(tempAt(cg,x)-mid);if(v<bv){bv=v;b=x}}return b}
+function go(cg,L,act,tx,o){Object.assign(L.h,{act,tx:cl(tx,30,cw(cg)-30)},o||{})}
+function choose(cg,L,day){
+ const h=L.h,n=L.n,ps=pools(cg).filter(i=>cg.pool[i].w>8);
+ const near=a=>a.reduce((p,q)=>Math.abs((q+.5)*90-h.x)<Math.abs((p+.5)*90-h.x)?q:p);
+ if((L.sick||0)>=60)return go(cg,L,'rest',bestX(cg,L));
+ if(n.thirst<40&&ps.length){const i=near(ps);return go(cg,L,'drink',(i+.5)*90,{slot:i})}
+ const fs=cg.food.filter(f=>!(f.ref&&f.ref[L.id]>S.t));if(fs.length&&n.hunger<85&&(day||n.hunger<35)){const f=fs.reduce((a,b)=>Math.abs(a.x-h.x)<Math.abs(b.x-h.x)?a:b);return go(cg,L,'eat',f.x,{fid:f.id})}
+ if(L.bt>spOf(L).tMax+.5&&ps.length&&spOf(L).swim)return go(cg,L,'soak',(near(ps)+.5)*90);
+ if(L.bt<tLo(L)-.5||L.bt>spOf(L).tMax+.5)return go(cg,L,'bask',bestX(cg,L));
+ const hides=cg.floor.map((v,i)=>hideFits(v,L.size)?i:-1).filter(i=>i>=0);
+ if(!day||n.safe<35)return go(cg,L,'rest',hides.length?(near(hides)+.5)*90:bestX(cg,L));
+ const woods=cg.floor.map((v,i)=>v==='wood'?i:-1).filter(i=>i>=0),r=Math.random();
+ if(n.fun<75&&woods.length&&r<.4&&spOf(L).climb)return go(cg,L,'climb',(pick(woods)+.5)*90+36);
+ if(n.fun<75&&ps.length&&r<.7&&spOf(L).swim)return go(cg,L,'soak',(pick(ps)+.5)*90);
+ go(cg,L,'wander',rnd(40,cw(cg)-40));
+}
+function ai(cg,L,dm,day){
+ const h=L.h;if(RIG.get(L.id)?.eat){h.moving=false;return}h.think-=dm;
+ if(h.think<=0){choose(cg,L,day);h.think=h.act==='wander'?rnd(4,12):rnd(15,30)}
+ if(h.act==='eat'){const f=cg.food.find(f=>f.id===h.fid);if(f)h.tx=f.x;else h.think=0}
+ const dx=h.tx-h.x,sp=(spOf(L).snake?(h.act==='eat'?32:24)*(.55+.45*L.size):(h.act==='eat'?60:28)*L.size)*dm;
+ if(Math.abs(dx)>3){h.x+=Math.sign(dx)*Math.min(Math.abs(dx),sp);h.dir=Math.sign(dx);h.moving=true}
+ else{h.moving=false;arrive(cg,L)}
+}
+function arrive(cg,L){
+ const h=L.h;
+ if(h.act==='drink'){const p=cg.pool[h.slot];if(p&&p.w>8){L.n.thirst=cl(L.n.thirst+55);p.w-=12}h.act=spOf(L).swim?'soak':'rest';h.think=rnd(8,20)}
+ else if(h.act==='eat'){const k=cg.food.findIndex(f=>f.id===h.fid);if(k>=0){const f=cg.food[k],F=FOOD[f.k]||FOOD.cricket;if(F.min&&L.size<F.min){f.ref=f.ref||{};f.ref[L.id]=S.t+1e6;log(`${F.n}は${L.name}には大きすぎて飲み込めない`,2);h.think=2;return}const sm=F.ms&&L.size>=1.6&&F.ms<.8?.6:1,ch=cl(appetite(L,f.k)*(L.n.hunger<30?1.3:1),0,1);L.seen=L.seen||{};L.seen[f.k]=1;
+  if(Math.random()<ch){cg.food.splice(k,1);if(F.ms&&!F.bird&&(spOf(L).snake?SPR.st.hognose&&SPR.st.hognose.eat_floor:SPR.st[STG[stIdx(L)][0]]['eat_floor'])){const A=rig(L);A.eat={k:f.tong?'eat_tongs':'eat_floor',t:0}}L.n.hunger=cl(L.n.hunger+F.hun*(F.ms&&L.size>=1.6&&F.ms<.8?.7:1));L.ate=L.ate||{};L.ate[f.k]=(L.ate[f.k]||0)+1;if(!cg.poopAt.length)cg.poopAt.push(S.t+rnd(240,420));if(F.big||prefOf(L,f.k)>.85)log(`${L.name}が${F.n}をがっついた`,1)}
+  else{if(f.tong){f.tong=false}f.ref=f.ref||{};f.ref[L.id]=S.t+90;if(!L.lastRef||S.t-L.lastRef>60){L.lastRef=S.t;log(`${L.name}は${F.n}のにおいをかいだだけで食べなかった`,2)}}}h.think=rnd(2,5)}
+}
+
+/* ---------- rig (procedural animation) ---------- */
+const NSEG=18,WID=[6.5,7,8.5,9.5,10,10,9.5,8.5,7,6,5.2,4.5,3.8,3.2,2.6,2,1.5,1];
+const RIG=new Map();
+function woodY(cg,x){for(let i=0;i<cg.floor.length;i++)if(cg.floor[i]==='wood'){const cx=(i+.5)*90,t=(x-(cx-38))/78;if(t>=0&&t<=1)return-118*t}return null}
+function poolAt(cg,x){for(let i=0;i<cg.floor.length;i++)if(cg.floor[i]==='pool'&&Math.abs(x-(i+.5)*90)<40)return i;return null}
+function rig(L){let A=RIG.get(L.id);if(!A){const s=L.size*1.5;A={p:Array.from({length:NSEG},(_,i)=>({x:L.h.x-L.h.dir*i*7*s,y:-7*s})),hy:-7*s,tg:0,f:[0,1,2,3].map(k=>({x:L.h.x-L.h.dir*(k<2?7:42)*s,y:0,t:1,sx:0,sy:0,ex:0,ey:0}))};RIG.set(L.id,A)}return A}
+function ground(cg,L,x){const climb=L.h.act==='climb';const w=climb?woodY(cg,x):null;if(w!=null)return w;const swim=(L.h.act==='soak'||L.h.act==='drink')&&poolAt(cg,x)!=null;return swim?8:0}
+function rigUpdate(cg,L,dt){
+ const A=rig(L),s=L.size*1.5,lh=(spOf(L).snake?1.5:7)*s,sg=7*s,h=L.h;
+ let ty=ground(cg,L,h.x)-lh-3*s;
+ if(Math.sign(A.p[0].x-A.p[2].x)!==h.dir&&h.moving)ty-=12*s;
+ ty+=h.moving?Math.sin(anim*14)*1.2*s:Math.sin(anim*2)*.7*s;
+ A.hy+=(ty-A.hy)*Math.min(1,dt*6);
+ A.p[0].x=h.x;A.p[0].y=A.hy;
+ for(let i=1;i<NSEG;i++){const p=A.p[i],q=A.p[i-1];
+  p.y+=60*dt;
+  const g=ground(cg,L,p.x),fl=i<=7?g-lh*(g<0?.55:1):g-WID[i]*s*.75;
+  if(p.y>fl)p.y=fl;
+  const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||1;p.x=q.x+dx/d*sg;p.y=q.y+dy/d*sg;
+ }
+ A.tg-=dt;if(A.tg<-rnd(1.5,5))A.tg=.35;
+ if(A.eat){A.eat.t+=dt;if(A.eat.t>=3.2)A.eat=null}
+ A.fr=(A.fr||0)+((L.sick||0)>=60?0:dt*(h.moving?(spOf(L).snake?12:STG[stIdx(L)][2]):10));
+ const st=14*s,anc=[1,1,6,6],bd=Math.sign(A.p[0].x-A.p[3].x)||1;
+ A.f.forEach((f,k)=>{
+  const ap=A.p[anc[k]],tx=ap.x+bd*(k%2?2:6)*s;
+  if(f.t<1){f.t=Math.min(1,f.t+dt*7);f.x=f.sx+(f.ex-f.sx)*f.t;f.y=f.sy+(f.ey-f.sy)*f.t-Math.sin(f.t*Math.PI)*5*s;return}
+  const pair=k===0||k===3?[1,2]:[0,3];
+  if((Math.abs(f.x-tx)>st*.6||Math.abs(f.y-ground(cg,L,f.x))>3*s)&&A.f[pair[0]].t>=1&&A.f[pair[1]].t>=1){const ex=tx+(tx-f.x>0?1:-1)*st*.3;Object.assign(f,{t:0,sx:f.x,sy:f.y,ex,ey:ground(cg,L,ex)})}
+ });
+}
+
+/* ---------- drawing helpers ---------- */
+function rr(x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fill()}
+function ell(x,y,a,b,f,r){c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,r||0,0,7);c.fill()}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.round(cl(v*(1+k),0,255));return`rgb(${f(r)},${f(g)},${f(b)})`}
+function drawLiz(cg,L){
+ const A=rig(L),P=A.p,s=L.size*1.5,[body,spot,belly,eye]=COL[morph(L.g)];
+ const far=shade(body,-.35),dd=Math.sign(P[0].x-P[3].x)||1;
+ const legs=ks=>ks.forEach(k=>{const f=A.f[k],ap=P[[1,1,6,6][k]],near=k%2===0;const hx=ap.x,hy=ap.y+3*s,kx=(hx+f.x)/2+(k<2?-3:3)*s*dd,ky=Math.min(hy,f.y)-4*s;
+  c.strokeStyle=near?body:far;c.lineWidth=(near?4.2:3.6)*s;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(hx,hy);c.lineTo(kx,ky);c.lineTo(f.x,f.y-1);c.stroke();
+  c.lineWidth=1.4*s;c.beginPath();for(const t of[-.5,0,.5]){c.moveTo(f.x,f.y-1);c.lineTo(f.x+dd*4*s+t*3*s,f.y)}c.stroke()});
+ legs([1,3]);
+ const T=[],B=[],N=[];
+ for(let i=0;i<NSEG;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(NSEG-1,i+1)];const dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||1;let nx=dy/d,ny=-dx/d;if(ny>0){nx=-nx;ny=-ny}const w=WID[i]*s;N.push([nx,ny,w]);T.push([P[i].x+nx*w,P[i].y+ny*w]);B.push([P[i].x-nx*w*.7,P[i].y-ny*w*.7])}
+ const path=()=>{c.beginPath();c.moveTo(T[0][0],T[0][1]);for(let i=1;i<NSEG-1;i++){const mx=(T[i][0]+T[i+1][0])/2,my=(T[i][1]+T[i+1][1])/2;c.quadraticCurveTo(T[i][0],T[i][1],mx,my)}c.lineTo(P[NSEG-1].x,P[NSEG-1].y);for(let i=NSEG-2;i>0;i--){const mx=(B[i][0]+B[i-1][0])/2,my=(B[i][1]+B[i-1][1])/2;c.quadraticCurveTo(B[i][0],B[i][1],mx,my)}c.lineTo(B[0][0],B[0][1]);c.closePath()};
+ path();c.fillStyle=body;c.fill();
+ c.strokeStyle=belly;c.globalAlpha=.55;c.lineWidth=2.2*s;c.beginPath();for(let i=1;i<9;i++){const x=P[i].x-N[i][0]*N[i][2]*.45,y=P[i].y-N[i][1]*N[i][2]*.45;i===1?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();c.globalAlpha=1;
+ for(let i=1;i<10;i++){for(const o of[.2,.6]){const a=P[i],[nx,ny,w]=N[i];ell(a.x+nx*w*o+(i%2?2:-2)*s,a.y+ny*w*o,1.7*s,1.2*s,spot)}}
+ c.strokeStyle=spot;c.lineWidth=1.5*s;for(let i=10;i<NSEG-1;i+=2){c.beginPath();c.moveTo(T[i][0],T[i][1]);c.lineTo(B[i][0],B[i][1]);c.stroke()}
+ if(L.shed>=75){path();c.fillStyle='rgba(240,236,226,.38)';c.fill()}
+ if(L.stuck){for(const i of[11,13,15,16])ell(P[i].x,P[i].y,WID[i]*s*1.1,WID[i]*s*.9,'rgba(235,230,215,.85)');for(const f of A.f)ell(f.x,f.y-1,2.5*s,1.6*s,'rgba(235,230,215,.9)')}
+ const a=Math.atan2(P[0].y-P[1].y,P[0].x-P[1].x);
+ c.save();c.translate(P[0].x,P[0].y);c.rotate(a);if(Math.cos(a)<0)c.scale(1,-1);c.scale(s,s);
+ if(A.tg>0){c.strokeStyle='#4466c0';c.lineWidth=1.2;c.beginPath();c.moveTo(26,1.5);c.lineTo(36,1.5);c.lineTo(40,-.5);c.moveTo(36,1.5);c.lineTo(40,3.5);c.stroke()}
+ ell(3,-1,9,7,body);c.fillStyle=body;c.beginPath();c.moveTo(4,-7);c.quadraticCurveTo(20,-6.5,29,-1);c.quadraticCurveTo(28,3,20,4);c.lineTo(3,5.5);c.fill();
+ ell(4,4,8,2.4,belly);
+ c.strokeStyle=spot;c.lineWidth=.9;c.beginPath();c.moveTo(27,1);c.quadraticCurveTo(16,3,6,1.6);c.stroke();
+ ell(9,-3,2.5,2.3,'#100c08');ell(9.3,-3.2,1.2,1.2,eye);ell(25.5,-2.2,.9,.7,'#100c08');
+ c.restore();
+ legs([0,2]);
+}
+
+/* ---------- sprites (pixel art) ---------- */
+const STG=[['kodomo','3_kodomo',16,276],['chuukan','2_chuukan',14,289],['otona','1_otona',12,302]];
+const SPR={ready:false,st:{}};
+(function(){let n=0;for(const[k,f]of STG){SPR.st[k]={};for(const a of['walk','idle']){const im=new Image();im.onload=()=>{SPR.st[k][a]={base:im,m:{}};if(++n===6)SPR.ready=true};im.src=`sprites/${f}_${a}_32f_320x84.png`}}
+ for(const[k,f]of STG)for(const a of['eat_tongs','eat_floor']){const im=new Image();im.onload=()=>{SPR.st[k][a]={base:im,m:{}}};im.src=`sprites/${f}_${a}_32f_320x84.png`}
+ SPR.st.hognose={};for(const a of['walk','idle','coil','eat_floor','eat_tongs']){const im=new Image();im.onload=()=>{SPR.st.hognose[a]={base:im,m:{}}};im.src=`sprites/hognose/${a}_32f_256x48.png`}})();
+const stIdx=L=>L.size<1.15?0:L.size<1.6?1:2;
+function sheet(k,a,mo){const e=SPR.st[k][a];if(mo==='ノーマル')return e.base;if(!e.m[mo])e.m[mo]=recolor(e.base,mo);return e.m[mo]}
+function recolor(im,mo){const o=document.createElement('canvas');o.width=im.width;o.height=im.height;const x=o.getContext('2d');x.drawImage(im,0,0);let d;try{d=x.getImageData(0,0,o.width,o.height)}catch(_){return im}const p=d.data;
+ for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;let r=p[i],g=p[i+1],b=p[i+2];const yel=r>140&&g>110&&r-b>70&&g-b>50,lum=(r*.3+g*.59+b*.11)/255;
+  if(mo==='ダーク'&&!yel){r*=.62;g*=.62;b*=.6}
+  if(mo==='ブラック'){const f=yel?.42:.32;r*=f;g*=f;b*=f}
+  if(mo==='アルビノ'||mo==='ラベンダー'){if(!yel){const t=lum<.12?.6:.74+lum*.28,c0=mo==='アルビノ'?[240,226,198]:[204,186,226];r=c0[0]*t;g=c0[1]*t;b=c0[2]*t}else if(mo==='ラベンダー'){b=Math.min(255,b+40)}}
+  p[i]=r;p[i+1]=g;p[i+2]=b}
+ x.putImageData(d,0,0);return o}
+function drawSnake(cg,L){
+ const A=rig(L),P=A.p,h=L.h,st=SPR.st.hognose,sc=.55+.45*L.size;
+ const ea=A.eat&&st[A.eat.k]?A.eat:null,mv=!ea&&h.moving&&(L.sick||0)<60,a=ea?ea.k:mv?'walk':(h.act==='rest'||!isDay()||(L.sick||0)>=60)?'coil':'idle',e=st[a]||st.idle;if(!e)return;
+ const f=ea?Math.min(31,Math.floor(ea.t*10)):Math.floor(A.fr||0)%32,face=(P[0].x-P[8].x)>=0?1:-1,gy=ground(cg,L,P[0].x);
+ c.save();c.translate(P[0].x,gy);c.scale(face,1);c.scale(sc,sc);
+ if(L.shed>=75&&'filter'in c)c.filter='brightness(1.18) saturate(.55)';
+ if((L.sick||0)>=60&&'filter'in c)c.filter='saturate(.5) brightness(.85)';
+ c.drawImage(e.base,(f%16)*256,Math.floor(f/16)*48,256,48,-239,-45,256,48);
+ c.filter='none';c.restore();
+}
+function drawSpr(cg,L){
+ if(spOf(L).snake)return drawSnake(cg,L);
+ const A=rig(L),P=A.p,[k,,,hx]=STG[stIdx(L)],sc=.4+L.size*.42,h=L.h;
+ const ea=A.eat&&SPR.st[k][A.eat.k]?A.eat:null,mv=!ea&&h.moving&&(L.sick||0)<60,im=sheet(k,ea?ea.k:mv?'walk':'idle',morph(L.g)),f=ea?Math.min(31,Math.floor(ea.t*10)):Math.floor(A.fr||0)%32;
+ const dx=P[0].x-P[8].x,dy=P[0].y-P[8].y,face=dx>=0?1:-1,ang=cl(Math.atan2(dy+5*L.size,Math.abs(dx)),-.9,.9);
+ c.save();c.translate(P[0].x,P[0].y);c.scale(face,1);c.rotate(ang);c.scale(sc,sc);
+ if(L.shed>=75&&'filter'in c)c.filter='brightness(1.18) saturate(.55)';
+ if((L.sick||0)>=60&&'filter'in c)c.filter='saturate(.5) brightness(.85)';
+ c.drawImage(im,(f%16)*320,Math.floor(f/16)*84,320,84,-hx,-60,320,84);
+ c.filter='none';c.restore();
+ if(L.stuck){const s=L.size*1.5;for(const i of[11,13,15,16])ell(P[i].x,P[i].y+4*s,WID[i]*s*1.1,WID[i]*s*.8,'rgba(235,230,215,.85)')}
+}
+/* ---------- cage drawing (local: floor y=0, up negative) ---------- */
+function drawCage(cg,full){
+ const Wd=cw(cg),day=isDay(),bg=BGS[cg.bg],sb=SUBS[cg.sub],L=cg.liz!=null?lizById(cg.liz):null;
+ c.fillStyle='#2a2018';rr(-14,-366,Wd+28,430,10);
+ let g=c.createLinearGradient(0,-340,0,0);g.addColorStop(0,bg[1]);g.addColorStop(1,bg[2]);c.fillStyle=g;c.fillRect(0,-345,Wd,345);
+ c.save();c.beginPath();c.rect(0,-345,Wd,395);c.clip();
+ for(const[fx,fy,a,b]of ROCKS)ell(fx*Wd,fy,a,b,bg[3]);
+ if(cg.bg===2){c.fillStyle='#3d5a30';for(let i=0;i<Wd;i+=70){c.save();c.translate(i+20,-330);c.rotate(.5);c.beginPath();c.ellipse(0,40,12,50,0,0,7);c.fill();c.restore()}}
+ if(cg.bg===3){c.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<12;i++)c.fillRect((i*137)%Wd,-330+(i*53)%160,2,2)}
+ c.restore();
+ g=c.createLinearGradient(0,0,0,50);g.addColorStop(0,sb[1]);g.addColorStop(1,sb[2]);c.fillStyle=g;c.fillRect(0,0,Wd,50);
+ if(full){c.fillStyle=sb[3];for(let i=0;i<Wd*.4;i++){c.fillRect((i*97.3)%Wd,4+(i*31.7)%44,2,1.5)}}
+ c.fillStyle='#1c1814';c.fillRect(0,-358,Wd,22);
+ if(full){c.strokeStyle='#3a332b';c.lineWidth=1;c.beginPath();for(let x=0;x<Wd;x+=8){c.moveTo(x,-358);c.lineTo(x,-336)}c.stroke()}
+ cg.under.forEach((it,i)=>{if(it==='mat'){c.fillStyle='#7a2a18';c.fillRect(i*90+8,44,74,6)}});
+ if(full)for(let x=0;x<Wd;x+=6){const k=cl((tempAt(cg,x)-22)/22,0,1);c.fillStyle=`hsl(${210-k*210},75%,${45+k*10}%)`;c.fillRect(x,54,6,6)}
+ cg.floor.forEach((it,i)=>{const x=(i+.5)*90;
+  if(it==='wood'){c.strokeStyle='#7b5a3a';c.lineCap='round';c.lineWidth=16;c.beginPath();c.moveTo(x-38,6);c.quadraticCurveTo(x-6,-56,x+40,-118);c.stroke();c.lineWidth=9;c.beginPath();c.moveTo(x-4,-58);c.lineTo(x-32,-96);c.stroke();c.strokeStyle='#a07a52';c.lineWidth=4;c.beginPath();c.moveTo(x-36,0);c.quadraticCurveTo(x-8,-62,x+38,-122);c.stroke()}
+  if(it==='plant'){c.fillStyle='#4f8a3a';for(let k=0;k<7;k++){c.save();c.translate(x,-30);c.rotate(-1.3+k*.43+Math.sin(anim+k)*.03);c.beginPath();c.ellipse(0,-38,10,36,0,0,7);c.fill();c.restore()}c.fillStyle='#a85a34';c.beginPath();c.moveTo(x-24,-34);c.lineTo(x+24,-34);c.lineTo(x+18,4);c.lineTo(x-18,4);c.fill()}
+  if(it==='pool'){const p=cg.pool[i];ell(x,8,45,16,'#2b2f33');const lv=Math.max(.2,p.w/100);ell(x,8,39*lv,13*lv,`rgb(${60+p.dirt*.9},${130-p.dirt*.3},${170-p.dirt})`)}
+ });
+ for(const f of cg.food){c.save();if(f.tong)c.translate(0,f.ty+Math.sin(anim*3+f.id)*2);drawFoodItem(f);c.restore()}
+ function drawFoodItem(f){const x=f.x;
+  const y0=f.p!=null?8:0;if(f.k==='fish'){c.save();c.translate(x,y0+2);c.scale(f.vx<0?-1:1,1);ell(0,0,9,3.5,'#9fb8c8');c.fillStyle='#9fb8c8';c.beginPath();c.moveTo(-8,0);c.lineTo(-14,-4);c.lineTo(-14,4);c.fill();ell(5,-1,1,1,'#111');c.restore();return}
+  if(f.k==='egg'){ell(x,-6,7,9,'#efe6d2');ell(x-2,-8,2,1.5,'#6b5a48');ell(x+3,-3,1.5,1.2,'#6b5a48');return}
+  if(f.k==='pellet'){ell(x,2,14,5,'#c9c4ba');ell(x,0,10,3,'#b0794a');return}
+  if(f.k==='worm'){c.strokeStyle='#c99a4a';c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.moveTo(x-7,-2);c.quadraticCurveTo(x,-2+Math.sin(anim*6+f.id)*3,x+7,-2);c.stroke();return}
+  if(f.k==='chick'||f.k==='quail'){const m=f.k==='quail'?1.3:1,col=f.k==='quail'?'#a98a62':'#f3d66a';c.save();c.translate(x,0);c.scale(m,m);ell(0,-6,9,7,col);ell(8,-12,5,5,col);c.fillStyle='#e8913a';c.beginPath();c.moveTo(12,-12);c.lineTo(16,-11);c.lineTo(12,-10);c.fill();ell(9,-13,1,1,'#111');c.restore();return}
+  if(f.k==='rabbit'){c.save();c.translate(x,0);ell(0,-10,24,12,'#d8d0c4');ell(22,-16,9,8,'#d8d0c4');ell(18,-28,3,10,'#d8d0c4',-.3);ell(23,-28,3,10,'#d8d0c4',.2);ell(-24,-12,5,5,'#f2eee8');ell(26,-17,1.2,1.2,'#111');c.restore();return}
+  const MF=FOOD[f.k];if(MF&&MF.ms){const m=MF.ms*1.3,col=f.k==='pinky'?'#f2b8b0':f.k==='fuzzy'?'#ead2c8':'#e6dcd2';c.save();c.translate(x,0);c.scale(m,m);ell(0,-4,11,6,col);ell(11,-6,4,4,col);if(f.k!=='pinky'){ell(10,-10,2.5,2.5,col)}c.strokeStyle='#d6a7a0';c.lineWidth=1.5;c.beginPath();c.moveTo(-11,-3);c.quadraticCurveTo(-20,0,-24,-4);c.stroke();c.restore()}
+  else{const d=f.vx<0?-1:1;c.strokeStyle='#3a2616';c.lineWidth=1;c.beginPath();for(const o of[-3,0,3]){c.moveTo(x+o,-3);c.lineTo(x+o-2,1)}c.moveTo(x+5*d,-5);c.lineTo(x+13*d,-10);c.stroke();ell(x,-4,f.k==='dubia'?7:6,f.k==='dubia'?3.6:2.8,f.k==='dubia'?'#4a3020':'#6b4a2a')}}
+ for(const p of cg.poops){ell(p.x,2,8,4,'#3b2a1c');ell(p.x+7,0,3,3,'#efe9dc')}
+ if(L)(SPR.ready||spOf(L).snake?drawSpr(cg,L):drawLiz(cg,L));
+ for(const f of cg.food)if(f.tong)drawTong(f);
+ cg.floor.forEach((it,i)=>{const x=(i+.5)*90;
+  if(it==='pool'){const p=cg.pool[i];c.globalAlpha=.5;ell(x,10,40,11,`rgb(${70+p.dirt*.9},${140-p.dirt*.3},${180-p.dirt})`);c.globalAlpha=1;c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.beginPath();c.ellipse(x-10+Math.sin(anim*2)*3,4,12,2.5,0,0,7);c.stroke()}
+  if(it==='hide'||it==='bighide'){const z=it==='bighide';c.save();c.translate(x,8);if(z)c.scale(1.45,1.5);c.translate(-x,-8);c.fillStyle='#6e5845';c.beginPath();c.moveTo(x-46,8);c.quadraticCurveTo(x-42,-70,x,-72);c.quadraticCurveTo(x+42,-70,x+46,8);c.fill();c.fillStyle='#8b735c';c.beginPath();c.moveTo(x-32,-40);c.quadraticCurveTo(x-18,-66,x+4,-66);c.quadraticCurveTo(x-18,-56,x-32,-40);c.fill();c.fillStyle='#211a14';c.beginPath();c.ellipse(x+6,8,20,30,0,Math.PI,0);c.fill();c.restore()}
+ });
+ cg.top.forEach((it,i)=>{const x=(i+.5)*90;
+  if(it==='lamp'){if(day&&on()){const r=c.createRadialGradient(x,-310,5,x,0,240);r.addColorStop(0,'rgba(255,190,90,.45)');r.addColorStop(1,'rgba(255,170,70,0)');c.fillStyle=r;c.beginPath();c.moveTo(x-18,-310);c.lineTo(x+18,-310);c.lineTo(x+130,10);c.lineTo(x-130,10);c.fill()}
+   c.fillStyle='#4a4440';c.beginPath();c.moveTo(x-30,-336);c.quadraticCurveTo(x,-350,x+30,-336);c.lineTo(x+22,-312);c.lineTo(x-22,-312);c.fill();ell(x,-312,16,7,day&&on()?'#ffd27a':'#6d5a3c')}
+  if(it==='danto'){c.fillStyle='#3a3430';c.fillRect(x-40,-336,80,12);if(on()){const r=c.createLinearGradient(0,-324,0,-200);r.addColorStop(0,'rgba(255,120,60,.25)');r.addColorStop(1,'rgba(255,120,60,0)');c.fillStyle=r;c.fillRect(x-60,-324,120,124);c.strokeStyle='rgba(255,200,170,.25)';c.lineWidth=2;c.beginPath();for(let j=0;j<3;j++){const yy=-300+((anim*20+j*30)%90);c.moveTo(x-30+j*20,yy);c.quadraticCurveTo(x-20+j*20,yy-8,x-30+j*20,yy-16)}c.stroke()}}
+  if(it==='mister'){c.fillStyle='#9aa3ab';c.fillRect(x-6,-336,12,18);c.fillRect(x-14,-320,28,5);if(on()&&full&&Math.random()<.08)for(let j=0;j<6;j++)mist.push({x:x+rnd(-20,20),y:-312,v:rnd(60,120),l:rnd(.6,1.2)})}
+  if(it==='uvb'){if(day&&on()){c.fillStyle='rgba(200,210,255,.12)';c.beginPath();c.moveTo(x-38,-326);c.lineTo(x+38,-326);c.lineTo(x+70,0);c.lineTo(x-70,0);c.fill()}c.fillStyle='#3d3b45';c.fillRect(x-40,-336,80,10);c.fillStyle=day&&on()?'#e9ecff':'#55566a';c.fillRect(x-36,-326,72,6)}
+ });
+ if(!day||!on()){c.fillStyle='rgba(10,18,44,.5)';c.fillRect(0,-358,Wd,408);cg.under.forEach((it,i)=>{if(it==='mat'&&on()){const r=c.createLinearGradient(0,44,0,-30);r.addColorStop(0,'rgba(255,110,50,.3)');r.addColorStop(1,'rgba(255,110,50,0)');c.fillStyle=r;c.fillRect(i*90+8,-30,74,74)}})}
+ c.fillStyle='rgba(255,255,255,.07)';c.beginPath();c.moveTo(20,-330);c.lineTo(60,-330);c.lineTo(Wd*.3,0);c.lineTo(Wd*.3-40,0);c.fill();
+}
+
+/* ---------- room helpers ---------- */
+function cageRect(cg){const cols=CAGE[cg.lv].cols,w=cols*CW-24,k=w/(cw(cg)+28);return{x:cg.col*CW+12,w,k,oy:RF-86-50*k,top:RF-86-416*k}}
+/* ---------- room drawing: fine pixel art (1 pixel = 2 world units) ---------- */
+const PX=2,PW=RW/PX,PH=Math.ceil(H/PX),PF=RF/PX;
+const pcv=document.createElement('canvas');pcv.width=PW;pcv.height=PH;const pcx=pcv.getContext('2d');pcx.imageSmoothingEnabled=false;
+const bgv=document.createElement('canvas');bgv.width=PW;bgv.height=PH;const bgx=bgv.getContext('2d');bgx.imageSmoothingEnabled=false;
+let bgKey='',baseKey='',baseImg=null;
+const hsh=(x,y)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=hsh(xi,yi),b=hsh(xi+1,yi),e=hsh(xi,yi+1),d=hsh(xi+1,yi+1);return a+(b-a)*u+(e-a)*v+(a-b-e+d)*u*v};
+const hex=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],dith=(x,y)=>BAY[(y&3)*4+(x&3)]/16;
+const sh=(col,f)=>{const[r,g,b]=Array.isArray(col)?col:col[0]==='r'?col.match(/[\d.]+/g).map(Number):hex(col);return`rgb(${Math.max(0,Math.min(255,r*f))|0},${Math.max(0,Math.min(255,g*f))|0},${Math.max(0,Math.min(255,b*f))|0})`};
+const P=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+function box(x,y,w,h,col){P(x,y,w,h,sh(col,.5));P(x+1,y+1,w-2,h-2,sh(col,1));P(x+1,y+1,w-2,1,sh(col,1.2));P(x+1,y+2,1,h-3,sh(col,1.1));P(x+w-2,y+2,1,h-3,sh(col,.82));P(x+1,y+h-2,w-2,1,sh(col,.75))}
+function fshadow(x,w){for(let i=0;i<4;i++){c.fillStyle=`rgba(25,14,6,${.3-i*.07})`;c.fillRect(Math.round(x-1+i),PF+i,Math.round(w+2+i*2),1)}}
+function wshadow(x,y,w,h){c.fillStyle='rgba(40,25,10,.16)';c.fillRect(x+2,y+2,w,h);c.fillStyle='rgba(40,25,10,.08)';c.fillRect(x+3,y+3,w,h)}
+function disc(cx,cy,r,fn){for(let y=-Math.ceil(r);y<=r;y++)for(let x=-Math.ceil(r);x<=r;x++){const d=Math.hypot(x+.5,y+.5);if(d<=r){const col=fn(x,y,d);if(col)P(cx+x,cy+y,1,1,col)}}}
+function line(x0,y0,x1,y1,col){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)P(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,1,1,col)}
+
+function wallPx(st,a,b,x,y){
+ let f=1,col=a;
+ if(st===''){f=.96+.05*vn(x*.3,y*.3)+.03*hsh(x,y)}
+ else if(st==='stripe'){const m=x%20;col=m<8?b:a;if(m===0||m===7)f=.94;f*=.98+.035*hsh(x,y)}
+ else if(st==='dot'){const o=(Math.floor(y/16)%2)*8;col=((x+o)%16<2&&y%16<2)?b:a;f=.98+.035*hsh(x,y)}
+ else if(st==='brick'){const row=Math.floor(y/12),o=row%2?15:0,bx=Math.floor((x+o)/30),ly=y%12,lx=(x+o)%30;
+  if(ly===11||lx===29)return[196*(.95+.06*hsh(x,y)),184*(.95+.06*hsh(x,y)),166*(.95+.06*hsh(x,y))];
+  f=(.84+.28*hsh(bx,row))*(.93+.1*vn(x*.4,y*.4))*(ly===0?1.1:ly===10?.84:1)*(lx===0?1.06:lx===28?.88:1);if(hsh(x*3,y)>.97)f*=.8}
+ else if(st==='star'){if(hsh(x,y)>.9965)return[230,232,255];f=.9+.12*vn(x*.05,y*.05)+.03*hsh(x,y)}
+ else if(st==='plank'){const bx=Math.floor(x/25),lx=x%25;f=(.86+.22*hsh(bx,3))*(.9+.18*vn(x*.9+bx*7,y*.04));if(lx===0)f*=.55;if(lx===1)f*=1.1;if(hsh(bx,Math.floor(y/9))>.985&&Math.abs(lx-12)<2)f*=.7}
+ return[col[0]*f,col[1]*f,col[2]*f];
+}
+const PR=[0,5,11,18,26,35,44];
+function floorPx(st,a,b,x,yy){
+ const t=yy/44;let f=1,col=a;
+ if(st==='plank'){let ri=0;while(PR[ri+1]<=yy)ri++;const len=58+ri*14,off=Math.floor(hsh(ri,7)*len),id=Math.floor((x+off)/len),px=(x+off)%len;
+  f=(.86+.24*hsh(id,ri))*(.88+.22*vn(x*.11+id*13,yy*1.6+ri*5));if(hsh(x,yy*31)>.992)f*=.8;
+  if(yy===PR[ri])f*=.6;else if(yy===PR[ri]+1)f*=1.07;if(px===0)f*=.6;else if(px===1)f*=1.08}
+ else if(st==='tile'){const rows=[0,8,18,30,44];let ri=0;while(rows[ri+1]<=yy)ri++;const u=(x-400)/(.7+.6*t)+400,ux=((u%26)+26)%26,id=Math.floor(u/26);
+  if(yy===rows[ri]||ux<1.4)return[b[0]*.92,b[1]*.92,b[2]*.92];f=(.94+.1*hsh(id,ri))*(.97+.05*hsh(x,yy));if(yy===rows[ri]+1||ux<2.4)f*=1.08;if(hsh(x*7,yy)>.985)f*=1.25}
+ else if(st===''){f=.88+.14*hsh(x,yy)+.08*vn(x*.25,yy*.6)}
+ else if(st==='tatami'){const mx=x%90;if(mx<3)return mx===0?[50,60,38]:mx===1?[74,90,56]:[62,76,48];f=(yy%2?.95:1.04)*(.96+.07*vn(x*.7,yy*3))*(.97+.04*hsh(x,yy))}
+ return[col[0]*f,col[1]*f,col[2]*f];
+}
+function paintBase(){
+ const wl=WALLS[S.wall],fl=FLOORS[S.fl],img=bgx.createImageData(PW,PH),d=img.data,wa=hex(wl[1]),wb=hex(wl[2]),fa=hex(fl[1]),fb=hex(fl[2]),BB=PF-7;
+ for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){let r,g,b;
+  if(y<4){const t=[1.1,1.04,.94,.72][y];r=236*t;g=228*t;b=214*t}
+  else if(y<PF&&y>=BB){const k=y-BB,t=k===0?1.12:k===1?.92:k===6?.66:1-k*.025;r=238*t;g=231*t;b=218*t}
+  else if(y<PF){[r,g,b]=wallPx(wl[3],wa,wb,x,y);let s=.84+.16*Math.min(1,y/70);if(y<8)s*=.93;if(y>BB-8)s*=1-(8-(BB-y))*.018;r*=s;g*=s;b*=s}
+  else{[r,g,b]=floorPx(fl[3],fa,fb,x,y-PF);const k=y-PF,s=(k<4?.66+.085*k:1)*(.9+.14*k/44);r*=s;g*=s;b*=s}
+  const i=(y*PW+x)*4;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=255}
+ baseImg=img;
+}
+
+/* furniture (pixel coords) */
+function pxWindow(x,day,hr){
+ wshadow(x+7,24,86,93);box(x+7,24,86,93,'#ece4d6');
+ const gx=x+11,gy=28,gw=78,gh=84,eve=hr>=17&&hr<19,morn=hr>=6&&hr<8;
+ for(let yy=0;yy<gh;yy++){const t=yy/gh;let top,bot;if(!day){top=[10,16,40];bot=[36,48,92]}else if(eve||morn){top=[120,150,210];bot=[250,190,130]}else{top=[96,168,230];bot=[206,232,250]}
+  for(let xx=0;xx<gw;xx++){const k=Math.min(1,t+(dith(xx,yy)-.5)*.12);P(gx+xx,gy+yy,1,1,`rgb(${top[0]+(bot[0]-top[0])*k|0},${top[1]+(bot[1]-top[1])*k|0},${top[2]+(bot[2]-top[2])*k|0})`)}}
+ if(day){for(let k=0;k<2;k++){const cx=gx+12+hsh(x,k)*50,cy=gy+10+k*14;for(const[dx,dy,w]of[[4,0,8],[0,2,18],[2,4,20],[6,6,10]])P(cx+dx,cy+dy,w,2,k?'#f4f8fc':'#ffffff');P(cx+2,cy+6,18,1,'#dfe9f2')}}
+ else{for(let i=0;i<10;i++)P(gx+hsh(x,i)*gw,gy+hsh(i,x)*40,1,1,'#e8eaff');disc(gx+gw-16,gy+14,5,(a,b,d)=>d>4?'#d8d3b0':'#f4efd0')}
+ let bx=gx;let i=0;while(bx<gx+gw){const bw=6+Math.floor(hsh(x+i,9)*10),bh=10+Math.floor(hsh(i,x+9)*26);const col=day?sh([120,140,165],.85+.2*hsh(i,2)):'#141a2c';P(bx,gy+gh-bh,Math.min(bw,gx+gw-bx),bh,col);
+  for(let wy=gy+gh-bh+3;wy<gy+gh-2;wy+=4)for(let wx=bx+2;wx<bx+bw-2&&wx<gx+gw-1;wx+=3)if(day?hsh(wx,wy)>.5:hsh(wx,wy)>.6)P(wx,wy,1,2,day?'rgba(220,235,250,.7)':'#ffd77a');bx+=bw;i++}
+ c.fillStyle='rgba(255,255,255,.22)';for(let k=0;k<30;k++){P(gx+8+k,gy+gh-10-k,2,1,'rgba(255,255,255,.18)');P(gx+20+k,gy+gh-6-k,1,1,'rgba(255,255,255,.14)')}
+ box(x+48,gy,4,gh,'#ece4d6');box(gx,gy+40,gw,4,'#ece4d6');
+ box(x+3,113,94,6,'#efe7d9');c.fillStyle='rgba(40,25,10,.18)';c.fillRect(x+5,119,90,2);
+ for(const[cx0,dir]of[[x+1,1],[x+81,-1]])for(let k=0;k<18;k++){const f=.8+.22*(.5+.5*Math.sin(k*1.25)),hem=k>2&&k<16?0:2;P(cx0+k,20,1,104+hem,sh('#b4664a',f));P(cx0+k,122+hem,1,2,sh('#b4664a',f*.8))}
+ for(const cx0 of[x+1,x+81]){P(cx0+2,78,14,3,'#8a4a34');P(cx0+2,78,14,1,'#c9846a')}
+ P(x-2,16,104,3,'#5b4130');P(x-2,16,104,1,'#8a6a50');P(x-4,15,3,5,'#3a291c');P(x+101,15,3,5,'#3a291c');
+ if(day){c.fillStyle=eve||morn?'rgba(255,200,140,.16)':'rgba(255,244,214,.17)';c.beginPath();c.moveTo(x+12,PF);c.lineTo(x+88,PF);c.lineTo(x+118,PH);c.lineTo(x+34,PH);c.fill()}
+}
+function pxArt(x){const cx=x+25,X=cx-19,Y=42;wshadow(X,Y,38,30);box(X,Y,38,30,'#6a4a2c');P(X+3,Y+3,32,24,'#c9a85a');P(X+4,Y+4,30,22,'#efe6d0');
+ for(let yy=0;yy<16;yy++)P(X+7,Y+7+yy,24,1,sh([150,170,120],.9+yy*.012));
+ const L=[[2,0,3],[1,1,6],[0,2,16],[3,3,16],[6,4,10],[5,5,3],[13,5,3],[18,2,4],[19,1,3]];for(const[dx,dy,w]of L)P(X+11+dx,Y+14+dy,w,1,'#2e3324');P(X+12,Y+14,1,1,'#e8d36a');for(let k=0;k<5;k++)P(X+12+k*3,Y+16,1,1,'#d8c060');P(X+7,Y+22,24,1,'#7a6a48')}
+function pxClock(x){const cx=x+25,cy=55;c.fillStyle='rgba(40,25,10,.18)';disc(cx+2,cy+2,13,()=> 'rgba(40,25,10,.16)');
+ disc(cx,cy,13,(a,b,d)=>d>11?sh('#6a4a2c',1+(-a-b)*.02):sh('#f6f1e6',.92+.06*(-b/12)));
+ for(let k=0;k<12;k++){const an=k/12*6.283;P(cx+Math.sin(an)*9.5-.5,cy-Math.cos(an)*9.5-.5,1,1,'#3a2a1c')}
+ const h=(S.t/60)%12,m=S.t%60;line(cx,cy,Math.round(cx+Math.sin(h/12*6.283)*5.5),Math.round(cy-Math.cos(h/12*6.283)*5.5),'#2a2018');line(cx,cy,Math.round(cx+Math.sin(m/60*6.283)*8.5),Math.round(cy-Math.cos(m/60*6.283)*8.5),'#2a2018');P(cx,cy,1,1,'#b04030')}
+function pxAircon(x){wshadow(x+10,20,80,28);box(x+10,20,80,28,'#efefea');P(x+12,38,76,1,'#c8c8c0');P(x+14,41,72,4,'#8e8e88');for(let k=0;k<72;k+=6)P(x+14+k,41,1,4,'#b4b4ac');P(x+78,26,2,2,on()?'#38d070':'#999');P(x+16,25,10,2,'#d8d8d0')}
+function pxGarland(x){const pts=[];for(let k=0;k<=96;k++){const t=k/96;pts.push([x+2+k,30+Math.round(40*t*(1-t))])}for(const[a,b]of pts)P(a,b,1,1,'#6b5a48');const cols=['#e8742a','#e2c48a','#5a9ec8','#c8414a'];for(let i=1;i<8;i++){const[a,b]=pts[Math.round(i*12)];for(let k=0;k<10;k++){const w=Math.max(1,9-k);P(a-4+(9-w)/2|0,b+1+k,Math.ceil(w/2),1,sh(cols[i%4],1.1));P((a-4+(9-w)/2|0)+Math.ceil(w/2),b+1+k,Math.floor(w/2),1,sh(cols[i%4],.85))}}}
+function pxRug(x,w){const y0=PF+5,y1=PF+34;for(let y=y0;y<y1;y++){const t=(y-y0)/(y1-y0),ins=Math.round((1-t)*7),l=x+4+ins,r=x+w-4-ins;for(let xx=l;xx<r;xx++){const u=(xx-l)/(r-l),v=t,e=Math.min(u*(r-l),(1-u)*(r-l),(y-y0),(y1-1-y)*1.4);let col=e<3?'#7a2e26':e<5?'#e0b878':(Math.abs(u-.5)*2.2+Math.abs(v-.5)*2<.55?((Math.abs(u-.5)*2.2+Math.abs(v-.5)*2)<.3?'#e0b878':'#2f4a5a'):'#a8463a');P(xx,y,1,1,sh(col,.92+.12*hsh(xx,y)))}}
+ for(let xx=x+5;xx<x+w-5;xx+=2)P(xx,y1,1,2,'#e8dcc0')}
+function pxSofa(x,w){fshadow(x+2,w-4);const F='#56748f';P(x+12,PF-5,3,5,'#2a1e14');P(x+w-15,PF-5,3,5,'#2a1e14');
+ box(x+12,PF-58,(w-24)/2,26,sh(F,.95));box(x+w/2,PF-58,(w-24)/2,26,sh(F,.95));box(x+4,PF-34,w-8,29,F);P(x+6,PF-26,w-12,1,sh(F,.8));
+ box(x+12,PF-38,(w-24)/2,8,sh(F,1.08));box(x+w/2,PF-38,(w-24)/2,8,sh(F,1.08));box(x+2,PF-44,12,39,sh(F,.88));box(x+w-14,PF-44,12,39,sh(F,.88));
+ box(x+18,PF-52,15,13,'#e3b86a');P(x+24,PF-48,3,3,'#c99a4a');P(x+60,PF-46,14,1,'rgba(255,255,255,.25)')}
+function pxShelf(x){const X=x+5,Y=PF-125;fshadow(X,40);box(X,Y,40,125,'#7a5434');const bc=['#b85a40','#4f8cb4','#d9bd82','#5e7e4a','#7e66a0','#d8d2c4','#9a3a3a','#3a5a7a'];
+ for(let r=0;r<4;r++){const sy=Y+5+r*30;P(X+3,sy,34,26,'#3e2a1a');P(X+3,sy,34,2,'#2e1e12');let bx=X+4,i=0;while(bx<X+34){const bw=3+Math.floor(hsh(x+i,r)*3),bh=15+Math.floor(hsh(r,x+i)*8);if(bx+bw>X+36)break;const col=bc[Math.floor(hsh(i,r+x)*8)];if(r===3&&i===5){bx+=4;i++;continue}P(bx,sy+26-bh,bw,bh,sh(col,1));P(bx,sy+26-bh,1,bh,sh(col,1.2));P(bx+bw-1,sy+26-bh,1,bh,sh(col,.75));P(bx,sy+26-bh+3,bw,1,sh(col,1.35));bx+=bw;i++}
+  box(X+2,sy+26,36,3,'#8a6240')}
+ P(X+14,Y-8,10,8,'#a85a34');P(X+14,Y-8,10,1,'#c87a54');for(let k=0;k<4;k++)P(X+12+k*4,Y-15+(k%2)*2,3,7,k%2?'#3f7430':'#5a9a44')}
+function pxPlant(x){const cx=x+25,top=PF-28;fshadow(cx-11,22);
+ for(let y=0;y<28;y++){const w=Math.round(22-y*.22),l=cx-w/2;for(let k=0;k<w;k++)P(l+k,top+y,1,1,sh('#a85a34',(k<3?1.15:k>w-4?.75:1)*(y<4?1.12:1)*(.96+.06*hsh(k,y))))}P(cx-10,top,20,2,'#3a2616');
+ const leaves=[[-.2,30,12],[-.9,26,10],[.6,28,11],[1.2,22,9],[-1.4,20,8],[.15,40,10],[-.55,38,9]];
+ for(const[an,len,wd]of leaves){const ex=cx+Math.sin(an)*len,ey=top-Math.cos(an)*len*1.1;line(cx,top,Math.round(cx+Math.sin(an)*len*.5),Math.round(top-Math.cos(an)*len*.55),'#3c6a2a');
+  for(let yy=-wd;yy<=wd;yy++)for(let xx=-wd;xx<=wd;xx++){const rx=xx*Math.cos(an)+yy*Math.sin(an),ry=-xx*Math.sin(an)+yy*Math.cos(an),d=(rx*rx)/(wd*wd*.36)+(ry*ry)/(wd*wd);if(d<=1){const vein=Math.abs(rx)<.7;const hole=d>.55&&hsh(Math.round(ry/3),an*10|0)>.6&&Math.abs(rx)>wd*.25;if(hole)continue;P(ex+xx,ey+yy,1,1,vein?'#7cb860':sh('#4a8a36',(rx<0?1.12:.86)*(.95+.08*hsh(xx,yy))))}}}}
+function pxLamp(x,day){const cx=x+25;fshadow(cx-9,18);P(cx-9,PF-3,18,3,'#2a2018');P(cx-9,PF-3,18,1,'#4a3a2c');P(cx-1,PF-92,2,90,'#2a2018');P(cx-1,PF-92,1,90,'#5a4a3c');
+ for(let y=0;y<20;y++){const w=Math.round(18+y*.45),l=cx-w/2;for(let k=0;k<w;k++)P(l+k,PF-112+y,1,1,sh(day?'#e9dcc0':'#ffe0a0',(k%4===0?.9:1)*(k<2?1.08:k>w-3?.8:1)*(day?1:1.15)))}if(!day)P(cx-11,PF-93,22,1,'#fff2c8')}
+function pxDesk(x,w,day){fshadow(x+6,w-12);box(x+8,PF-45,4,45,'#6a4a2e');box(x+w-12,PF-45,4,45,'#6a4a2e');box(x+w-44,PF-45,30,24,'#7e5a38');P(x+w-32,PF-34,6,1,'#d8c49a');box(x+4,PF-50,w-8,5,'#8f6844');
+ box(x+60,PF-56,12,4,'#3a3a40');P(x+65,PF-62,3,6,'#3a3a40');box(x+48,PF-84,36,23,'#2a2a2e');for(let y=0;y<19;y++)P(x+50,PF-82+y,32,1,sh(day?[127,176,216]:[70,120,170],.85+y*.012));P(x+52,PF-80,10,1,'rgba(255,255,255,.4)');
+ P(x+42,PF-52,28,2,'#d8d8d0');P(x+42,PF-52,28,1,'#efefea');box(x+18,PF-58,7,8,'#e8e0d0');P(x+25,PF-56,2,4,'#e8e0d0');P(x+19,PF-57,5,1,'#5a3a20');P(x+28,PF-52,12,2,'#c7604a')}
+function pxRack(x,w){fshadow(x+4,w-8);P(x+5,PF-125,3,125,'#8a9098');P(x+5,PF-125,1,125,'#c0c6cc');P(x+w-8,PF-125,3,125,'#8a9098');P(x+w-8,PF-125,1,125,'#c0c6cc');
+ let n=0;const geck=S.geckos||0,tot=S.liz.filter(L=>!cageOf(L)).length+geck;
+ for(let r=0;r<4;r++){const sy=PF-125+r*40;P(x+4,sy,w-8,3,'#9aa0a8');P(x+4,sy,w-8,1,'#d0d6dc');if(r===3)break;
+  for(let q=0;q<2;q++){const bx=x+10+q*42,by=sy+5,bw=38,bh=33;P(bx,by,bw,bh,'rgba(225,232,240,.55)');P(bx,by,1,bh,'rgba(255,255,255,.6)');P(bx+bw-1,by,1,bh,'rgba(120,130,140,.6)');P(bx-1,by,bw+2,3,'#5f86a8');P(bx-1,by,bw+2,1,'#8fb2d0');P(bx+2,by+bh-5,bw-4,4,'rgba(150,110,70,.75)');
+   if(n++<tot){const g=n<=geck,col=g?'#8a8170':'#3a3d2c';P(bx+12,by+bh-8,12,3,col);P(bx+8,by+bh-7,5,1,col);P(bx+23,by+bh-9,4,2,col);P(bx+14,by+bh-5,1,1,col);P(bx+21,by+bh-5,1,1,col)}P(bx+bw/2-5,by+7,10,4,'#f2ede0')}}}
+function pxIncub(x){const X=x+7;fshadow(X,36);box(X,PF-60,36,60,'#d9d5cc');P(X+4,PF-55,28,30,'#2b2f33');for(let y=0;y<28;y++)P(X+5,PF-54+y,26,1,`rgba(255,${150+y*2},80,${.5-y*.008})`);
+ const n=Math.min(S.eggs.length,6);for(let i=0;i<n;i++){const ex=X+9+(i%3)*8,ey=PF-33-Math.floor(i/3)*10;disc(ex,ey,3.2,(a,b)=>sh('#f5efe2',a<0&&b<0?1.05:.88))}
+ P(X+5,PF-20,14,5,'#1c1c1c');P(X+6,PF-19,2,3,'#ff8a2a');P(X+9,PF-19,2,3,'#ff8a2a');P(X+13,PF-19,2,3,'#ff8a2a');P(X+26,PF-19,4,4,'#8a8680')}
+function pxStand(cg){const r=cageRect(cg),X=Math.round(r.x/PX),Wd=Math.round(r.w/PX);fshadow(X,Wd);box(X-2,PF-43,Wd+4,5,'#5e412a');box(X,PF-38,Wd,36,'#4a3322');
+ const half=(Wd-6)/2;for(const q of[0,1]){const dx=X+3+q*half;P(dx,PF-35,half-1,30,'#3a281a');P(dx+2,PF-33,half-5,26,'#4e3626');P(dx+2,PF-33,half-5,1,'#6a4c36');P(q?dx+3:dx+half-6,PF-22,2,4,'#c9a86a')}P(X+1,PF-2,4,2,'#2a1c12');P(X+Wd-5,PF-2,4,2,'#2a1c12')}
+function renderBg(day,hr){
+ const k=S.wall+','+S.fl;if(k!==baseKey||!baseImg){baseKey=k;paintBase()}
+ bgx.putImageData(baseImg,0,0);const m=c;c=bgx;
+ const ord=k=>FURN[k].L==='wall'?0:FURN[k].L==='rug'?1:2;
+ for(const f of S.furn.slice().sort((a,b)=>ord(a.k)-ord(b.k))){const x=f.col*CW/PX,w=FURN[f.k].w*CW/PX;
+  ({window:()=>pxWindow(x,day,hr),art:()=>pxArt(x),clock:()=>pxClock(x),aircon:()=>pxAircon(x),garland:()=>pxGarland(x),rug:()=>pxRug(x,w),sofa:()=>pxSofa(x,w),shelf:()=>pxShelf(x),fplant:()=>pxPlant(x),flamp:()=>pxLamp(x,day),desk:()=>pxDesk(x,w,day),rack:()=>pxRack(x,w),incub:()=>pxIncub(x)})[f.k]?.()}
+ for(const cg of S.cages)pxStand(cg);
+ c=m;
+}
+function drawRoom(){
+ const day=isDay(),hr=(S.t/60)%24;
+ const key=[S.wall,S.fl,JSON.stringify(S.furn),S.cages.map(g=>g.col+':'+g.lv).join(),day,Math.floor(hr*2),Math.floor(S.t),S.eggs.length,boxUsed(),on()].join('|');
+ if(key!==bgKey){bgKey=key;renderBg(day,hr)}
+ const m=c;c=pcx;c.setTransform(1,0,0,1,0,0);c.drawImage(bgv,0,0);
+ c.setTransform(1/PX,0,0,1/PX,0,0);
+ for(const cg of S.cages){const r=cageRect(cg);c.save();c.translate(r.x+14*r.k,r.oy);c.scale(r.k,r.k);drawCage(cg,false);c.restore()}
+ c.setTransform(1,0,0,1,0,0);
+ if(on())for(const f of S.furn)if(f.k==='aircon'){const x=f.col*CW/PX;for(let j=0;j<5;j++){const yy=48+((anim*12+j*7)%22);c.fillStyle=`rgba(170,210,255,${.35-((anim*12+j*7)%22)/70})`;c.fillRect(Math.round(x+22+j*13),Math.round(yy),1,3)}}
+ if(!day){c.fillStyle='rgba(10,16,42,.48)';c.fillRect(0,0,PW,PH);for(const f of S.furn)if(f.k==='flamp'){const x=f.col*CW/PX+25,g=c.createRadialGradient(x,PF-95,2,x,PF-75,110);g.addColorStop(0,'rgba(255,214,140,.55)');g.addColorStop(1,'rgba(255,214,140,0)');c.fillStyle=g;c.fillRect(x-120,PF-200,240,230)}}
+ c=m;c.drawImage(pcv,0,0,PW*PX,PH*PX);
+ for(const cg of S.cages){const r=cageRect(cg),L=cg.liz!=null?lizById(cg.liz):null;c.font='700 14px "M PLUS Rounded 1c",sans-serif';c.textAlign='center';
+  c.fillStyle='rgba(29,22,16,.85)';const label=L?L.name:cg.ready>S.t?`立ち上げ中 あと${Math.ceil((cg.ready-S.t)/60)}時間`:'空きケージ',tw=c.measureText(label).width+16;rr(r.x+r.w/2-tw/2,RF-62,tw,22,8);c.fillStyle=L?'#f6eedc':'#c4b9a2';c.fillText(label,r.x+r.w/2,RF-46)}
+}
+
+/* ---------- hand (owner) ---------- */
+function tongs(x,hy,tx,ty){c.strokeStyle='#c9ced4';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(x-3,hy);c.lineTo(tx-2,ty);c.moveTo(x+3,hy);c.lineTo(tx+2,ty);c.stroke();c.strokeStyle='#8d949b';c.lineWidth=1;c.beginPath();c.moveTo(x,hy);c.lineTo(tx,ty+2);c.stroke()}
+function arm(x,hy){c.fillStyle='#5b7fa6';c.fillRect(x-17,-420,34,hy+420-14);c.fillStyle='#4a6d93';c.fillRect(x-19,hy-26,38,12);ell(x,hy,14,12,'#f1c7a3');c.fillStyle='#f1c7a3';for(let i=0;i<4;i++)rr(x-12+i*7,hy,6,14-Math.abs(i-1.5)*2,3)}
+function drawTong(f){const tx=f.x,ty=f.ty+Math.sin(anim*3+f.id)*2-6,hx=tx+46,hy=Math.min(-150,ty-110);tongs(hx-6,hy+10,tx,ty);arm(hx,hy)}
+
+function drawHand(){
+ if(!hand)return;const t=hand.t,e=t<.35?t/.35:t>.9?Math.max(0,(1.25-t)/.35):1,ty=-366+(hand.y+366)*e,x=hand.x;
+ c.fillStyle='#5b7fa6';c.fillRect(x-17,-420,34,ty+420-14);c.fillStyle='#4a6d93';c.fillRect(x-19,ty-26,38,12);
+ ell(x,ty,14,12,'#f1c7a3');c.fillStyle='#f1c7a3';for(let i=0;i<4;i++)rr(x-12+i*7,ty,6,14-Math.abs(i-1.5)*2,3);
+ if(hand.k==='feed'){tongs(x-6,ty+10,x-30,ty+90)}
+ if(hand.k==='mist'){c.fillStyle='#e9ecff';rr(x+8,ty-30,18,34,4);c.fillStyle='#ff8a2a';c.fillRect(x+12,ty-40,10,10)}
+ if(hand.k==='water'){c.fillStyle='#9fc6e8';rr(x+6,ty-10,30,26,6)}
+}
+
+/* ---------- layout & frame ---------- */
+function cageView(){const cg=S.cages.find(g=>g.id===cur);if(!cg)return null;const Wd=cw(cg),pw=panel?218*H/Math.max(1,cv.clientHeight):0,avW=W-24-pw,top=lay.top+6,bot=H-lay.bot-(drawer?lay.dr:0)-6,k=Math.max(.1,Math.min(avW/(Wd+28),(bot-top)/430));return{cg,k,ox:12+(avW-(Wd+28)*k)/2+14*k,oy:top+366*k}}
+function draw(dt){
+ c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.imageSmoothingEnabled=false;
+ if(view==='room'){
+  camX=cl(camX,0,Math.max(0,RW-W));
+  c.save();c.translate(-camX,0);drawRoom();
+  if(sel&&hover&&hover.room){const f=sel==='remove'?null:FURN[sel];const w=(f?f.w:1)*CW,L=f?f.L:'floor';const y=L==='wall'?30:L==='rug'?RF:RF-260;const ok=sel==='remove'||canPlace(sel,hover.col);c.setLineDash([8,6]);c.strokeStyle=ok?'#ffd27a':'#ef5a43';c.lineWidth=3;c.strokeRect(hover.col*CW+3,y,w-6,L==='rug'?60:L==='wall'?220:260);c.setLineDash([])}
+  c.restore();
+ }else{
+  c.fillStyle='#17110c';c.fillRect(0,0,W,H);
+  const v=cageView();if(!v){view='room';setBar();return}
+  c.save();c.translate(v.ox,v.oy);c.scale(v.k,v.k);drawCage(v.cg,true);drawHand();
+  c.fillStyle='rgba(190,225,255,.75)';mist=mist.filter(m=>{m.y+=m.v*dt;m.l-=dt;c.fillRect(m.x,m.y,3,4);return m.l>0&&m.y<0});
+  if(sel&&hover&&!hover.room&&(IT[sel]||sel==='remove')){const L=sel==='remove'?hover.L:IT[sel].L,i=hover.i,y=L==='top'?-358:L==='under'?20:-140,h=L==='top'?70:L==='under'?40:150;const busy=sel!=='remove'&&v.cg[L][i];c.setLineDash([8,6]);c.strokeStyle=busy?'#ef5a43':'#ffd27a';c.lineWidth=3;c.strokeRect(i*90+3,y,84,h);c.setLineDash([])}
+  c.restore();
+ }
+}
+let last=performance.now(),saveT=0;
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(S){
+  if($('modal').hidden){if(speed>1)S.off+=dt*60;advance()}
+  if($('modal').hidden)for(const cg of S.cages)if(cg.liz!=null)live(cg,lizById(cg.liz),dt);
+  anim+=dt;
+  for(const cg of S.cages)if(cg.liz!=null)rigUpdate(cg,lizById(cg.liz),dt);
+  if(hand){hand.t+=dt;if(hand.t>1.25)hand=null}
+  draw(dt);
+  uiT-=dt;if(uiT<=0){hudUI();if(view==='cage'&&panel)panelUI();uiT=.25}
+  saveT-=dt;if(saveT<=0){save();saveT=3}
+ }
+ if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
+ requestAnimationFrame(frame);
+}
+function resize(){const r=cv.getBoundingClientRect();W=Math.max(300,H*r.width/Math.max(1,r.height));const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);measure()}
+function measure(){const s=H/Math.max(1,cv.clientHeight);lay.top=$('hud').offsetHeight*s;lay.bot=$('bar').offsetHeight*s;lay.dr=($('drawer').offsetHeight||0)*s}
+addEventListener('resize',resize);
+
+/* ---------- placement ---------- */
+function occupied(col,w,L,ignore){
+ for(let c2=col;c2<col+w;c2++){if(c2<0||c2>=RC)return true;
+  for(const f of S.furn){if(f===ignore||FURN[f.k].L!==L)continue;if(c2>=f.col&&c2<f.col+FURN[f.k].w)return true}
+  if(L==='floor')for(const g of S.cages){if(g===ignore)continue;if(c2>=g.col&&c2<g.col+CAGE[g.lv].cols)return true}}
+ return false;
+}
+const canPlace=(k,col)=>!occupied(col,FURN[k].w,FURN[k].L);
+function roomTap(p){
+ const wx=p.x+camX,col=Math.floor(wx/CW);
+ if(sel==='remove'){
+  for(const g of S.cages){const r=cageRect(g);if(wx>=r.x&&wx<=r.x+r.w&&p.y>r.top&&p.y<RF){if(g.liz!=null)return toast('トカゲがいるケージは片づけられない');if(S.cages.length<=1)return toast('最後のケージは残しておこう');S.cages.splice(S.cages.indexOf(g),1);S.coins+=75;log('ケージを片づけた');return}}
+  const order=p.y>RF?['rug','floor','wall']:p.y<RF-260?['wall','floor','rug']:['floor','wall','rug'];
+  for(const L of order){const f=S.furn.find(f=>FURN[f.k].L===L&&col>=f.col&&col<f.col+FURN[f.k].w);if(f){if(f.k==='incub'&&S.eggs.length)return toast('卵があるうちは片づけられない');S.furn.splice(S.furn.indexOf(f),1);S.coins+=Math.floor(FURN[f.k].cost/2);log(`${FURN[f.k].n}を片づけた`);return}}
+  return toast('ここには何もない');
+ }
+ if(sel&&FURN[sel]){const it=FURN[sel];if(!canPlace(sel,col))return toast('そこには置けない');if(S.coins<it.cost)return toast('コインが足りない');S.coins-=it.cost;if(sel==='cage')S.cages.push(newCage(col));else S.furn.push({k:sel,col});log(`${it.n}を置いた`);return}
+ for(const g of S.cages){const r=cageRect(g);if(wx>=r.x&&wx<=r.x+r.w&&p.y>r.top-10&&p.y<RF){openCage(g.id);return}}
+ if(S.furn.find(f=>f.k==='incub'&&col===f.col))return openSheet('breed');
+}
+function cageTap(p){
+ const v=cageView();if(!v)return;const cg=v.cg,x=(p.x-v.ox)/v.k,y=(p.y-v.oy)/v.k,i=Math.floor(x/90);
+ if(!sel){
+  const pi=cg.poops.findIndex(q=>Math.abs(q.x-x)<18&&Math.abs(y)<20);if(pi>=0){cg.poops.splice(pi,1);hand={k:'clean',t:0,x,y:-10};return}
+  const L=cg.liz!=null?lizById(cg.liz):null;if(L){const A=rig(L);if(A.p.slice(0,8).some(q=>Math.hypot(q.x-x,q.y-y)<36*L.size))care('pet')}
+  return;
+ }
+ if(i<0||i>=cg.floor.length)return;
+ const zone=y<-250?'top':y>20?'under':'floor';
+ if(sel==='remove'){let L=zone;if(L==='floor'&&!cg.floor[i]&&cg.under[i])L='under';if(L==='under'&&!cg.under[i]&&cg.floor[i])L='floor';const it=cg[L][i];if(!it)return toast('ここには何もない');cg[L][i]=null;if(it==='pool')delete cg.pool[i];S.coins+=Math.floor(IT[it].cost/2);log(`${IT[it].n}を片づけた`);return}
+ if(!IT[sel])return;const it=IT[sel],L=it.L;
+ if(cg[L][i])return toast('そこにはもう置いてある');if(S.coins<it.cost)return toast('コインが足りない');
+ cg[L][i]=sel;S.coins-=it.cost;if(sel==='pool')cg.pool[i]={w:100,dirt:0};log(`${it.n}を置いた`);const l=cg.liz!=null&&lizById(cg.liz);if(l)l.h.think=0;
+}
+function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,cam:camX,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!S)return;const p=pt(e);
+ if(drag){const dx=(e.clientX-drag.x)*W/cv.clientWidth;if(Math.abs(dx)>8)drag.moved=true;if(drag.moved&&view==='room')camX=cl(drag.cam-dx,0,Math.max(0,RW-W))}
+ if(view==='room')hover={room:1,col:Math.floor((p.x+camX)/CW)};else{const v=cageView();if(v){const x=(p.x-v.ox)/v.k,y=(p.y-v.oy)/v.k,i=Math.floor(x/90);hover=i>=0&&i<v.cg.floor.length?{i,L:y<-250?'top':y>20?'under':'floor'}:null}}});
+cv.addEventListener('pointerup',e=>{if(!S||!drag)return;const m=drag.moved;drag=null;if(m)return;const p=pt(e);view==='room'?roomTap(p):cageTap(p)});
+cv.addEventListener('wheel',e=>{if(view==='room'){camX=cl(camX+(e.deltaX||e.deltaY),0,Math.max(0,RW-W));e.preventDefault()}},{passive:false});
+
+/* ---------- care actions ---------- */
+const curCage=()=>S.cages.find(g=>g.id===cur);
+function care(k){
+ const cg=curCage();if(!cg)return;const L=cg.liz!=null?lizById(cg.liz):null,Wd=cw(cg);
+ if(k==='feed'){if(!L)return toast('このケージには誰もいない');return openSheet('food')}
+ if(FOOD[k]){const F=FOOD[k];if(!L)return toast('このケージには誰もいない');if(cg.food.length>=5)return toast('まだエサが残っている');if(S.coins<F.cost)return toast('コインが足りない');S.coins-=F.cost;const ps=pools(cg),p=F.pool&&ps.length?ps[0]:null,x=p!=null?(p+.5)*90:rnd(60,Wd-60);hand={k:'feed',t:0,x,y:-30};
+  if(!F.move&&k!=='pellet'){hand=null;const A=rig(L),fx=cl(L.h.x+L.h.dir*rnd(40,70)*L.size,30,Wd-30);cg.food=cg.food.filter(q=>!q.tong);cg.food.push({id:S.nid++,k,x:fx,vx:0,age:0,tong:true,ty:A.p[0].y-4,tt:0});L.h.think=0;return}
+  for(let i=0;i<F.cnt;i++)cg.food.push({id:S.nid++,k,x:cl(x+(F.cnt>1?rnd(-25,25):0),20,Wd-20),vx:F.move?rnd(-2.7,2.7):0,age:0,p});L.h.think=0}
+ if(k==='mist'){cg.hum=cl(cg.hum+15,0,98);hand={k,t:0,x:Wd*.5,y:-250};for(let i=0;i<80;i++)mist.push({x:rnd(20,Wd-20),y:rnd(-320,-220),v:rnd(80,180),l:rnd(.8,1.8)});toast(`湿度 ${Math.round(cg.hum)}%`)}
+ if(k==='water'){const ps=pools(cg);if(!ps.length)return toast('プールがない');for(const i of ps)cg.pool[i]={w:100,dirt:0};hand={k,t:0,x:(ps[0]+.5)*90,y:-40};log('プールの水を替えた')}
+ if(k==='clean'){if(!cg.poops.length)return toast('ケージはきれい');hand={k,t:0,x:cg.poops[0].x,y:-10};cg.poops=[];log('フンを片づけた')}
+ if(k==='pet'){if(!L)return;if(L.pet>S.t)return toast('少し休ませてあげよう');L.pet=S.t+120;const A=rig(L);hand={k,t:0,x:A.p[3].x,y:A.p[3].y-14*L.size};
+  if(L.n.safe>55&&isDay()&&L.aff>=20||L.n.safe>70&&Math.random()<.5+L.aff/100){L.aff=cl(L.aff+6);L.n.fun=cl(L.n.fun+15);log(L.aff>50?`${L.name}が手のにおいを確かめに来た`:`${L.name}がじっとさわらせてくれた`,1)}
+  else{L.aff=cl(L.aff+1);L.n.safe=cl(L.n.safe-15);log(`${L.name}がしっぽを振って威嚇した`,2)}}
+}
+
+/* ---------- UI ---------- */
+function setBar(){
+ const b=view==='room'?[['shop','ショップ'],['kids','うちの子'],['breed','繁殖'],['deco','もようがえ'],['plan','企画メモ']]:[['feed','エサ'],['mist','霧吹き'],['water','水替え'],['clean','掃除'],['pet','ふれあう'],['deco','もようがえ'],['info','ようす']];
+ $('bar').innerHTML=b.map(([k,n,s])=>`<button data-k="${k}" ${k==='deco'?`aria-pressed="${drawer}"`:k==='info'?`aria-pressed="${panel}"`:''}>${n}${s?`<small>${s}コイン</small>`:''}</button>`).join('');
+ $('back').hidden=view!=='cage';$('panel').hidden=!(view==='cage'&&panel);$('drawer').hidden=!drawer;
+ if(drawer)drawerUI();requestAnimationFrame(measure);
+}
+$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(k==='deco'){drawer=!drawer;sel=null;tab=0;setBar();return}
+ if(k==='info'){panel=!panel;setBar();return}
+ if(['shop','kids','breed','plan'].includes(k))return openSheet(k);
+ care(k)});
+$('back').addEventListener('click',()=>{view='room';sel=null;drawer=false;setBar()});
+function openCage(id){cur=id;view='cage';sel=null;drawer=false;setBar();panelUI()}
+function drawerUI(){
+ const tabs=view==='room'?['家具','壁紙','床']:['器具','背景','床材','ケージと温度'];
+ $('tabs').innerHTML=tabs.map((t,i)=>`<button data-t="${i}" aria-pressed="${tab===i}">${t}</button>`).join('');
+ let cards=[];const cg=curCage();
+ const sw=(a,b)=>`<i style="background:linear-gradient(90deg,${a} 50%,${b} 50%)"></i>`;
+ if(view==='room'&&tab===0){cards=Object.entries(FURN).map(([k,f])=>`<button data-s="${k}" aria-pressed="${sel===k}">${f.n} <em>${f.cost}</em><small>${f.d}</small></button>`);cards.push(`<button data-s="remove" aria-pressed="${sel==='remove'}">片づける<small>タップした物を片づける(半額戻る)</small></button>`)}
+ if(view==='room'&&tab===1)cards=WALLS.map((w,i)=>`<button data-w="${i}" aria-pressed="${S.wall===i}">${sw(w[1],w[2])}${w[0]} <em>${S.wall===i?'使用中':'20'}</em></button>`);
+ if(view==='room'&&tab===2)cards=FLOORS.map((w,i)=>`<button data-f="${i}" aria-pressed="${S.fl===i}">${sw(w[1],w[2])}${w[0]} <em>${S.fl===i?'使用中':'20'}</em></button>`);
+ if(view==='cage'&&tab===0){cards=Object.entries(IT).map(([k,f])=>`<button data-s="${k}" aria-pressed="${sel===k}">${f.n} <em>${f.cost}</em><small>${f.d}</small></button>`);cards.push(`<button data-s="remove" aria-pressed="${sel==='remove'}">片づける<small>タップした物を片づける</small></button>`)}
+ if(view==='cage'&&tab===1)cards=BGS.map((w,i)=>`<button data-b="${i}" aria-pressed="${cg.bg===i}">${sw(w[1],w[3])}${w[0]} <em>${cg.bg===i?'使用中':'15'}</em></button>`);
+ if(view==='cage'&&tab===2)cards=SUBS.map((w,i)=>`<button data-u="${i}" aria-pressed="${cg.sub===i}">${sw(w[1],w[3])}${w[0]} <em>${cg.sub===i?'使用中':'15'}</em><small>${i===2?'湿度が少し上がる':''}</small></button>`);
+ if(view==='cage'&&tab===3){const nx=CAGE[cg.lv+1];cards=[`<button data-th="1" aria-pressed="${!!cg.thermo}">サーモスタット <em>${cg.thermo?'設置済み':'40'}</em><small>熱くなりすぎたらライトを弱める</small></button>`,nx?`<button data-up="1">${nx.n}ケージにする <em>${nx.cost}</em><small>${nx.slots}マスに。部屋の右側に1列あきが必要</small></button>`:`<button disabled>いちばん大きいケージ<small>これ以上は広げられない</small></button>`]}
+ $('cards').innerHTML=cards.join('');
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=+b.dataset.t;sel=null;drawerUI();requestAnimationFrame(measure)});
+$('cards').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,cg=curCage();
+ const buy=(cost,fn)=>{if(S.coins<cost)return toast('コインが足りない');S.coins-=cost;fn()};
+ if(d.s){sel=sel===d.s?null:d.s}
+ if(d.w&&+d.w!==S.wall)buy(20,()=>S.wall=+d.w);
+ if(d.f&&+d.f!==S.fl)buy(20,()=>S.fl=+d.f);
+ if(d.b&&+d.b!==cg.bg)buy(15,()=>cg.bg=+d.b);
+ if(d.u&&+d.u!==cg.sub)buy(15,()=>cg.sub=+d.u);
+ if(d.th&&!cg.thermo)buy(40,()=>{cg.thermo=true;log('サーモスタットを付けた')});
+ if(d.up){const nx=CAGE[cg.lv+1],extra=nx.cols-CAGE[cg.lv].cols;if(occupied(cg.col+CAGE[cg.lv].cols,extra,'floor',cg))return toast('部屋の右側をあけてから広げよう');buy(nx.cost,()=>{cg.lv++;for(const L of['top','floor','under'])cg[L].push(...Array(nx.slots-cg[L].length).fill(null));log(`${nx.n}ケージに広げた`,1)})}
+ drawerUI()});
+const BARS=[['hunger','満腹'],['thirst','水分'],['temp','体温'],['safe','安心'],['fun','好奇心'],['clean','清潔'],['hum','湿度'],['room','広さ']];
+const DO={drink:'水を飲みに行く',eat:'エサを追いかけている',bask:'ちょうどいい温度を探している',rest:'休んでいる',soak:'プールで泳いでいる',climb:'流木に登っている',wander:'ケージを探検中',idle:'ぼんやり'};
+function panelUI(){
+ const cg=curCage();if(!cg)return;const L=cg.liz!=null?lizById(cg.liz):null;
+ if(!L){$('panel').innerHTML=`<h2>空きケージ</h2><p class="mut">迎える前に設備をそろえよう。幼体を迎えるための準備:</p>`+reqs(cg,1).map(r=>`<div class="mut">${r[1]?'済':'まだ'} ・ ${r[0]}</div>`).join('')+(cg.ready>S.t?`<p class="mut">立ち上げ完了まであと${Math.ceil((cg.ready-S.t)/60)}時間</p>`:'')+`<p class="mut">湿度 ${Math.round(cg.hum)}%・いちばん熱い場所 ${Math.round(Math.max(...Array.from({length:20},(_,i)=>tempAt(cg,(i+.5)*cw(cg)/20))))}℃</p>`;return}
+ const sc=scores(cg,L),m=mood(sc,L);
+ const sub={temp:`${L.bt.toFixed(1)}℃ / 好み ${tLo(L)}〜${spOf(L).tMax}℃ / 部屋 ${roomT()}℃`,hum:`${Math.round(cg.hum)}% / 好み ${spOf(L).hMin}〜${spOf(L).hMax}%`};
+ const rows=BARS.map(([k,n])=>[n,sc[k],sub[k]]).concat([['体調',100-(L.sick||0),(L.sick||0)>=60?'重い体調不良。エサも水もとらない':(L.sick||0)>=30?'体調不良。食いつきが落ちている':''],['脱皮',L.shed,[L.stuck?'皮が残っている(脱皮不全)':'',L.shed>=75?'もうすぐ。湿度を保とう':'',(L.sick||0)>=30?'体調不良で脱皮が止まっている':'',`前回の脱皮から${Math.floor((S.t-(L.lastShed??S.t))/1440)}日`].filter(Boolean).join('・'),1],['健康',L.health],['なつき',L.aff,'',1]]);
+ $('panel').innerHTML=`<h2>${esc(L.name)}</h2><div class="mood">${spOf(L).n}<br>${L.sex}・${morph(L.g)}${L.g.a===1?'(ヘテロアルビノ)':''}・${stage(L)} ${cmOf(L)}cm<br>きもち <b>${m>=75?'ごきげん':m>=55?'まあまあ':m>=35?'ちょっと不満':'つらそう'}</b><br>${L.inHide?'シェルターで休んでいる':DO[L.h.act]||''}</div>`+
+ rows.map(([n,v,s,nt])=>`<div class="bar"><span>${n}</span><div class="tr"><i class="${nt?'nt':v<30?'lo':''}" style="width:${Math.round(v)}%"></i></div></div>${s?`<div class="mut" style="font-size:13px;padding-left:4.6em">${esc(s)}</div>`:''}`).join('')+
+ `<div class="mut" style="margin-top:4px">${S.log.slice(0,4).map(l=>esc(l.msg)).join('<br>')}</div>`;
+}
+let sheetK=null;
+function hudUI(){$('clock').textContent=clk(S.t)+(isDay()?' 昼':' 夜');const pw=$('pw');pw.classList.toggle('off',S.power.off);pw.textContent=S.power.off?`停電中 あと${Math.max(0,Math.ceil((1440-(S.t-S.power.at))/60))}時間・払う`:`電気代 ${Math.ceil(S.power.bill)}`;$('coins').textContent=S.coins+' コイン';if(!$('sheet').hidden&&(sheetK==='kids'||sheetK==='shop'||(sheetK==='breed'&&!S.mating===false)))sheetUI()}
+function openSheet(k){if(k==='shop'){trip();geckoDay()}sheetK=k;$('sheet').hidden=false;sheetUI()}
+$('sclose').addEventListener('click',()=>{$('sheet').hidden=true;sheetK=null});
+const dot=g=>{const[b,s]=COL[morph(g)];return`<span class="dot" style="background:${b};border-color:${s}"></span>`};
+function sheetUI(){
+ const T={shop:'ショップ',kids:'うちの子',breed:'繁殖',plan:'企画メモ',food:'エサを選ぶ'};$('stitle').textContent=T[sheetK];let h='';
+ if(sheetK==='shop'){h=`<p class="mut">毎朝入荷が変わります。迎えるには、条件をそろえて立ち上げが済んだ空きケージが必要です(サルバトール:ライト、紫外線ライト、シェルター、プール、体に合う大きさ/シシバナヘビ:熱源、シェルター、水入れ)。新しいケージは置いてから1日かけて温度と湿度を安定させます。</p>`+(S.market.map((o,i)=>`<div class="row">${dot(o.g)}<div class="nm"><b>${SPEC[o.sp||'salvator'].n} ${morph(o.g)}${o.g.a===1?'<span class="tag">ヘテロアルビノ</span>':''}</b><span>${o.sex}・${o.sp==='hognose'?(o.size>1.1?'おとな':'幼体')+'(小ケージでOK・紫外線ライト不要・マウス中心)':o.size>1.5?'おとな(中ケージ以上)':'幼体(小ケージ以上)'}・${S.cages.some(g=>okCage(g,o.size,o.sp))?'受け入れ準備OK':esc(lackText(o.size,o.sp))}</span></div><div class="btns"><button data-buy="${i}">${o.price}コインで買う</button></div></div>`).join('')||'<p class="mut">今日は売り切れ。</p>')+`<h3 style="margin:6px 0 0;font-size:16px">ニホンヤモリの買取</h3><p class="mut">${S.gReq?'ヤモリしか食べない偏食ヘビの飼い主から依頼が来ていて、高値で買い取ってもらえる。':'エサ用やペット用として買い取ってもらえる。ヤモリしか食べないヘビもいるので、ときどき高値の依頼が来る。'}今日の買取 1匹${S.gp}コイン。持っているヤモリ ${S.geckos||0}匹。</p>`+((S.geckos||0)?`<div class="row"><div class="nm"><b>ニホンヤモリ</b><span>${S.geckos}匹</span></div><div class="btns"><button data-gsell="1">1匹売る</button><button data-gsell="all">全部売る(${S.gp*S.geckos})</button></div></div>`:'')}
+ if(sheetK==='kids'){h=`<p class="mut">ケージに入っていない子はベビーケースで待っています(お世話は止まります)。ケースの空き ${Math.max(0,boxCap()-boxUsed())}/${boxCap()}(ラックを置くと6つずつ増える)。${S.geckos?`ニホンヤモリ ${S.geckos}匹をラックで飼育中。`:''}</p>`+S.liz.map(L=>{const cg=cageOf(L);return`<div class="row">${dot(L.g)}<div class="nm"><b>${esc(L.name)}</b> <span>${spOf(L).n}・${L.sex}・${morph(L.g)}${L.g.a===1?'(ヘテロアルビノ)':''}・${stage(L)} ${cmOf(L)}cm・健康${Math.round(L.health)}・${cg?'ケージ':'ベビーケース'}</span></div><div class="btns">${cg?`<button data-see="${cg.id}">見る</button><button data-out="${L.id}">ケースへ</button>`:`<button data-in="${L.id}">ケージへ</button>`}<button data-sell="${L.id}">${price(L)}で売る</button></div></div>`}).join('')}
+ if(sheetK==='breed'){const ad=s=>S.liz.filter(L=>L.sex===s&&L.size>=spOf(L).adult);const ms=ad('オス'),fs=ad('メス');const has=S.furn.some(f=>f.k==='incub');
+  h=`<p class="mut">おとな(全長64cm以上)のオスとメスをペアリングすると、半日後に卵を3〜6個産みます。卵は孵卵器で約1日温めると孵ります。</p>`+(has?'':`<p class="mut" style="color:var(--acc)">孵卵器がありません。もようがえの家具から置いてください。</p>`)+
+  (S.mating?`<div class="row"><div class="nm"><b>${esc(lizById(S.mating.m)?.name||'')} × ${esc(lizById(S.mating.f)?.name||'')}</b><span>ペアリング中。産卵まであと${Math.max(0,Math.round((S.mating.at-S.t)/60))}時間</span></div></div>`:
+  (ms.length&&fs.length?`<div class="row"><label>オス <select id="bm">${ms.map(L=>`<option value="${L.id}">${esc(L.name)}(${spOf(L).n.slice(0,5)}・${morph(L.g)})</option>`).join('')}</select></label><label>メス <select id="bf">${fs.map(L=>`<option value="${L.id}">${esc(L.name)}(${spOf(L).n.slice(0,5)}・${morph(L.g)})</option>`).join('')}</select></label><button class="pri" id="pair">ペアリング</button></div>`:`<p class="mut">おとなのオスとメスがそろっていません。育てるか、ショップでおとなを買いましょう。</p>`))+
+  `<h3 style="margin:6px 0 0;font-size:16px">孵卵器の卵 ${S.eggs.length}個</h3>`+S.eggs.map(e=>`<div class="row"><div class="nm"><b>卵</b><span>孵化まであと${Math.max(0,Math.round((e.hatch-S.t)/60))}時間</span></div></div>`).join('')+
+  `<h3 style="margin:6px 0 0;font-size:16px">色の遺伝</h3><p class="mut">ブラック遺伝子は1つでダーク、2つでブラック。アルビノ遺伝子は2つそろうとアルビノ(1つなら見た目はふつうのヘテロ)。アルビノとブラックが重なるとラベンダー。</p>`}
+ if(sheetK==='food'){const cg=curCage(),L=cg&&cg.liz!=null?lizById(cg.liz):null;if(L){const st=v=>v>.85?'大好き':v>.6?'よく食べる':v>.4?'気分しだい':'あまり食べない';h=`<p class="mut">${esc(L.name)}の満腹 ${Math.round(L.n.hunger)}%。今の季節の食欲 ${Math.round(season()*100)}%${L.shed>=75?'・脱皮前で食が細い':''}${L.bt<tLo(L)-2?'・体が冷えて食が細い':''}。好みは個体ごとに違い、あげてみると分かります。</p>`+Object.entries(FOOD).map(([k,F])=>`<div class="row"><div class="nm"><b>${F.n}</b> <span>${F.d}・満腹+${F.hun}×${F.cnt}・${L.seen&&L.seen[k]?'食いつき:'+st(prefOf(L,k)):'食いつき:まだ分からない'}${F.min&&L.size<F.min?'・今はまだ大きすぎる':''}${L.ate&&L.ate[k]?`(${L.ate[k]}回食べた)`:''}</span></div><div class="btns"><button data-feed="${k}">${F.cost}コインであげる</button></div></div>`).join('')}}
+ if(sheetK==='plan')h=PLAN;
+ $('sbody').innerHTML=h;
+}
+$('sbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.buy!=null){const o=S.market[+d.buy];if(S.coins<o.price)return toast('コインが足りない');const cg=S.cages.find(g=>okCage(g,o.size,o.sp));if(!cg)return toast(lackText(o.size,o.sp));S.coins-=o.price;S.market.splice(+d.buy,1);const L=newLiz({sp:o.sp||'salvator',g:o.g,size:o.size,sex:o.sex});S.liz.push(L);cg.liz=L.id;L.h.x=cw(cg)/2;L.h.tx=L.h.x;log(`${spOf(L).n}(${morph(o.g)})の${L.sex}「${L.name}」を迎えた`,1)}
+ if(d.sell){const L=lizById(+d.sell);if(S.liz.length<=1)return toast('最後の1匹は手放せない');const cg=cageOf(L),pr=price(L);if(cg)cg.liz=null;S.coins+=pr;S.liz=S.liz.filter(x=>x!==L);RIG.delete(L.id);log(`${L.name}を${pr}コインで新しい飼い主に託した`)}
+ if(d.out){const L=lizById(+d.out),cg=cageOf(L);cg.liz=null;RIG.delete(L.id);log(`${L.name}をベビーケースに移した`)}
+ if(d.in){const L=lizById(+d.in),cg=S.cages.find(g=>okCage(g,L.size,L.sp));if(!cg)return toast(lackText(L.size,L.sp));cg.liz=L.id;L.h.x=cw(cg)/2;L.h.tx=L.h.x;RIG.delete(L.id);log(`${L.name}をケージに入れた`,1)}
+ if(d.gsell){const n=d.gsell==='all'?S.geckos:1;S.geckos-=n;S.coins+=n*S.gp;log(`ニホンヤモリを${n}匹、${n*S.gp}コインで売った`)}
+ if(d.feed){$('sheet').hidden=true;sheetK=null;care(d.feed);return}
+ if(d.see){$('sheet').hidden=true;sheetK=null;openCage(+d.see);return}
+ if(b.id==='pair'){const m=+$('bm').value,f=+$('bf').value;if(spOf(lizById(m))!==spOf(lizById(f)))return toast('ちがう種類どうしではペアにできない');S.mating={m,f,at:S.t+720};log('ペアリングした。うまくいくといいな',1)}
+ sheetUI()});
+const PLAN=`<div class="plan">
+<h3>ひとことで</h3><p>飼い主として、サルバトールモニターと暮らす部屋をつくる生活シミュレーション。部屋もケージも自由に模様替えでき、育てた子を増やして色違いを狙い、売り買いもできる。スマホ横画面向け。</p>
+<h3>コアループ</h3><ul><li>部屋を見回す:ケージの中でトカゲが歩いたり泳いだりしている</li><li>ケージに入ってお世話:エサ、霧吹き、水替え、掃除、ふれあい</li><li>コインで部屋とケージを模様替え:家具、壁紙、床、器具、背景、床材</li><li>育ったらペアリング、卵を孵して色違いを狙う</li><li>増えた子やエサを売って、もっと広い部屋とケージへ</li></ul>
+<h3>部屋づくり(いちばん力を入れる所)</h3><p>試作:家具12種、壁紙6種、床5種、ケージ背景4種、床材3種、ケージ3サイズ。部屋は横にスクロールする16マス。今後:部屋の増築(2部屋目、2階)、家具の色替え、窓の外の景色、照明の色、飼い主の生活家具。</p>
+<h3>時間</h3><p>現実と同じ時間で進む。昼夜は現実の時刻(7時〜19時が昼)、季節は現実の月で決まり、冬は部屋が寒く空気も乾く。アプリを閉じている間も時間は進み、開いたときにまとめて計算する。試作にはテスト用の早送り(1秒=1時間)を付けている。</p>
+<h3>電気と温度・湿度の管理(大事な柱)</h3><p>ライト(バスキング)、紫外線ライト、暖突(上から暖かい空気)、パネルヒーター(おなかを温める)、ミストシステム、孵卵器、エアコン、照明はすべて電気を使い、器具と飼育数が増えるほど電気代がかさむ。電気代は毎日0時に払う。払えないと停電し、ライトもヒーターも止まって部屋が冷える。1日以内に払って復旧しないと生き物は全滅する。サーモスタットで熱くなりすぎを防ぐ、エアコンで部屋ごと安定させる、ミストで湿度を保つ、といった温度・湿度の調整がお世話の中心。今後:停電の予告、非常用バッテリーやカイロ、電気代プランの選択。</p>
+<h3>ラックと小さな生き物</h3><p>ラックを置くと衣装ケースを6つ収納でき、ベビーや小さな子をたくさん飼える。飼える数が増えると、ショップで扱える物も増える(今後:小型種、ラック専用の器具)。</p><h3>ニホンヤモリ</h3><p>ペットショップへ行く途中で、ときどきニホンヤモリをつかまえる(1日1回までのランダムイベント)。ラックがないと飼えずに逃がすことになる。ヤモリは買い取ってもらえ、ヤモリしか食べない偏食のヘビがいるため、ときどき高値の買取依頼が来る。今後:自宅の外灯で捕まえる、季節で見つかりやすさが変わる、ヤモリ自体も飼育できる。</p>
+<h3>偏食の種類と需要</h3><p>種類によって食べられるエサが決まっている。ヤモリなどトカゲ類ばかり食べるハナナガムチヘビ、鳥の卵しか食べないタマゴヘビなど。こうした種類を飼うと専用のエサを確保し続ける必要があり、逆に、そのエサ(ニホンヤモリ、うずらや鶏の卵)を持っていると高く売れる。今後:種類ごとの「食べられるエサ」リスト、エサの在庫と仕入れ、偏食種の飼い主からの依頼。</p>
+<h3>体調不良と死</h3><p>脱皮は健康のバロメーター。体調不良のあいだは脱皮が止まり、3日以上脱皮しないのは危険信号として知らせる。脱皮不全になると指先や尾に皮が残り、放っておくと体調不良が進む。プールに浸かるか湿度を高く保つと、皮がふやけて取れる。温度が低い・湿度が低いといった環境の悪さが続くと、体調不良が進む。体調不良になると食いつきが落ち、重くなるとエサも水も受け付けずにじっと動かなくなり、健康が減り続けて最後は死んでしまう。環境を戻せば体調は少しずつ回復する。今後:病院(通院費)、薬、症状の見た目(目を閉じる、痩せる)。</p>
+<h3>シェルター</h3><p>隠れ場所は安心の要。シェルターは体が入る大きさでないと役に立たず、おとなには大きなシェルターが必要。体が入らないと落ち着かず、安心が上がらない。今後:素材や形の種類(岩、コルク、木箱、ウェットシェルター)、置き場所の温度による居心地の違い。</p>
+<h3>新しい子を迎える準備</h3><p>新しい子を迎えるには設備投資と時間がかかる。空きケージに、体に合う大きさ(おとなは中以上)、バスキングライト、紫外線ライト、シェルター、プールをそろえ、置いてから1日の立ち上げ(温度と湿度の安定)が済んで初めて迎えられる。ケージ画面で準備の進み具合が分かる。今後:種類ごとに違う要件(湿度の高い種、樹上性の高さのあるケージなど)、器具の配送待ち時間、資金計画。</p>
+<h3>エサと食いつき</h3><p>マウスや鳥などの冷凍エサは、飼い主がピンセットでつまんで目の前で揺らして与える。食べないときはしばらくして床に置く。虫はピンセットからケージに放す。エサはコオロギ、デュビア、ミルワーム、小魚(プールで泳ぐ)、うずらの卵、人工フード、冷凍マウス(ピンク、ファジー、ホッパー、アダルトの4サイズ)、鳥系(ひよこ、うずら)、大型個体向けのうさぎ。今後、コモドドラゴンのような大型種には子豚やヤギ、ヘビにはうずらやひよこなど、種類と大きさに合わせたエサを増やす。マウスは成長に合わせてサイズを上げる。大きすぎると飲み込めず、おとなに小さいマウスでは物足りない。食いつきは個体ごとの好み(生まれつき決まり、あげて初めて分かる)、個体の食欲、季節(冬は落ち、夏は旺盛)、脱皮前や体が冷えているときの不調で変わる。食べなかったエサは残り、しばらくすると床材にまぎれて汚れになる。今後:エサの自家繁殖、栄養バランスとサプリ、拒食イベント。</p>
+<h3>トカゲの欲求</h3><p>満腹、水分、体温、安心、好奇心、清潔、湿度、広さ。ほかに脱皮、健康、なつき度。置き方で熱い側と涼しい側ができ、トカゲは自分で居場所を選ぶ。</p>
+<h3>繁殖と売買</h3><p>試作:オスとメスのおとなでペアリング、卵は孵卵器で孵す。色はブラック系とアルビノ系の2つの遺伝子で決まる(ノーマル、ダーク、ブラック、アルビノ、ラベンダー)。値段は色、大きさ、健康、なつき度で決まる。今後:家系図、血統書、他の色、相場の変動。</p>
+<h3>エサの自家繁殖(未実装)</h3><p>コオロギ、デュビア、マウスを専用ケースで殖やす。温度とエサ(野菜・ペレット)の管理で増え方が変わる。自分のトカゲに与えれば節約、余った分はショップに卸してコインにできる。殖やしすぎると臭い・脱走イベント。</p>
+<h3>取引(未実装)</h3><p>他のプレイヤーとトカゲやエサ、家具を交換・売買する掲示板。値段交渉、取り置き、レビュー。最初は架空の飼育者(NPC)からの依頼や買い取りで再現し、オンライン対応は後から。</p>
+<h3>爬虫類イベント(未実装)</h3><p>週末に開かれる即売会。出店側:ブースを飾り付け(ここも模様替え)、値札をつけて自分の子やエサを並べる。来場者の反応で売れ行きが変わる。買う側:ブースを回って掘り出し物や珍しい色を探す、イベント限定の家具や器具。</p>
+<h3>動き</h3><p>子供・中間・大人がマウスを食べるときは専用の32コマ(床から食べる、ピンセットから食べる)を再生する。トカゲはドット絵(子供・中間・大人の3段階、歩き32コマと待機32コマ、舌とまばたき入り)。色違いはドット絵の色を置きかえて作っている。位置と体の傾きは裏で動く骨格の計算に合わせ、流木では体が傾き、プールでは沈む。背骨を18個の関節でつなぎ、頭の動きに体と尾がついてくる仕組み。足は1本ずつ踏み出し、流木では体がしなり、プールでは沈む。舌もときどき出る。</p>
+<h3>2種類目:セイブシシバナヘビ(試作)</h3><p>ショップに約3割の確率で入荷。好みは日中26〜32℃・夜22℃以上、湿度30〜60%(サルバトールより乾燥寄り)。迎える条件は熱源(ライトかパネルヒーター)、シェルター、水入れで、紫外線ライトは不要。小ケージで一生飼える。エサはマウス中心で、昆虫や魚は食べない(鳥は個体しだい)。泳いだり木に登ったりはせず、休むときはとぐろを巻く。成長はゆっくり。ペアリングは同じ種類どうしだけ。ドット絵は下書きで、柄はノーマルのみ(推測で色違いは未対応)。</p><h3>入れないもの</h3><p>トカゲ同士の交流。</p>
+<h3>推測して決めたこと</h3><ul><li>飼い主の姿は手だけ出す</li><li>イラスト調の2D。見た目は別途デザインして差し替える前提</li><li>等速で1日が約2分半</li><li>温度・湿度の数字はゲーム用の目安で、実際の飼育情報ではない</li></ul></div>`;
+
+for(const[id,v]of[['s1',1],['s4',60]])$(id).addEventListener('click',()=>{speed=v;for(const j of['s1','s4'])$(j).setAttribute('aria-pressed',j===id)});
+$('pw').addEventListener('click',()=>{if(!S)return;const b=Math.ceil(S.power.bill);if(!S.power.off)return toast(`今日の電気代 ${b}コイン(毎日0時に支払い)・1時間あたり約${watts().toFixed(1)}`);if(S.coins<b)return toast(`${b}コイン必要。トカゲを売るなどして用意しよう`);S.coins-=b;S.power={off:false,at:0,bill:0};log('電気代を払って電気が戻った',1)});
+addEventListener('keydown',e=>{if(e.key==='Escape'){sel=null;if(drawer)drawerUI()}});
+
+function save(){try{localStorage.setItem('ootokage-v2',JSON.stringify(S))}catch(_){}}
+$('go').addEventListener('click',()=>{$('modal').querySelector('h2').textContent='オオトカゲ暮らし';fresh($('nm').value.trim().slice(0,10));$('modal').hidden=true;RIG.clear();view='room';setBar()});
+function start(data){
+ resize();
+ let s=data&&data.v===2?data:null;
+ if(!s)try{s=JSON.parse(localStorage.getItem('ootokage-v2')||'null')}catch(_){}
+ if(s&&s.v===2){S=s;if(S.t0==null){S.t0=nowMin();S.off=0;S.t=S.t0}if(!S.power)S.power={off:false,at:0,bill:0};const gap=nowMin()+S.off-S.t;if(gap>5)log(`留守のあいだに${Math.round(gap/60)}時間が過ぎた`);advance()}else{fresh('ガル');$('modal').hidden=false}
+ camX=0;setBar();requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
